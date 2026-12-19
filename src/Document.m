@@ -1,10 +1,27 @@
 #import "Document.h"
 
+#import "FindContainer.h"
 #import "MarkdownView.h"
 
 @implementation Document {
 	NSString *_markdown;
 	MarkdownView *_view;
+	NSTextFinder *_finder;
+}
+
++ (void)openFile:(NSURL *)url
+{
+	[NSDocumentController.sharedDocumentController
+		openDocumentWithContentsOfURL:url
+				      display:YES
+			    completionHandler:^(NSDocument *document,
+						BOOL alreadyOpen,
+						NSError *error) {
+				    (void)document;
+				    (void)alreadyOpen;
+				    if (error)
+					    [NSApp presentError:error];
+			    }];
 }
 
 + (BOOL)autosavesInPlace
@@ -35,6 +52,7 @@
 		return NO;
 	}
 	_markdown = text;
+	[_finder noteClientStringWillChange];
 	[_view showMarkdown:_markdown fileURL:self.fileURL];
 	return YES;
 }
@@ -49,15 +67,35 @@
 			  styleMask:style
 			    backing:NSBackingStoreBuffered
 			      defer:YES];
+	FindContainer *content;
 
 	_view = [[MarkdownView alloc] initWithFrame:NSZeroRect];
 	[_view showMarkdown:_markdown fileURL:self.fileURL];
-	window.contentView = _view;
+	content = [[FindContainer alloc] initWithWebView:_view];
+	_finder = content.finder;
+	window.contentView = content;
+	/* The title bar shows this color while it blends into the page. */
+	[window bind:@"backgroundColor"
+		   toObject:_view
+		withKeyPath:@"underPageBackgroundColor"
+		    options:nil];
 	window.contentMinSize = NSMakeSize(320, 240);
 	[window center];
 	[window setFrameAutosaveName:@"Document"];
 	[self addWindowController:[[NSWindowController alloc]
 					  initWithWindow:window]];
+}
+
+- (void)performTextFinderAction:(NSMenuItem *)item
+{
+	[_finder performAction:item.tag];
+}
+
+- (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item
+{
+	if (item.action == @selector(performTextFinderAction:))
+		return [_finder validateAction:item.tag];
+	return [super validateUserInterfaceItem:item];
 }
 
 - (void)setFileURL:(NSURL *)fileURL

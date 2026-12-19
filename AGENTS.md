@@ -27,6 +27,7 @@ WKWebView, with the parser in C.
 
 - Never edit `resources/github-markdown.css` by hand. Overrides go in
   `resources/viewer.css` so that a refresh cannot drop them.
+- Do not use dashes as separators in UI text.
 - `vendor/` holds unmodified upstream files: swift-cmark 0.9.0 (`src` and
   `extensions` without the build files) and the common build of highlight.js
   11.13.0 from `@highlightjs/cdn-assets`.

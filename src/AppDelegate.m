@@ -1,9 +1,15 @@
 #import "AppDelegate.h"
 
+#import "Panels.h"
 #import "Settings.h"
+#import "Shortcut.h"
 
 @implementation AppDelegate {
 	SettingsController *_settings;
+	WindowListPanel *_windowList;
+	FileTreePanel *_fileTree;
+	NSMenuItem *_windowListItem;
+	NSMenuItem *_fileTreeItem;
 }
 
 /*
@@ -22,6 +28,15 @@ static NSMenu *add_menu(NSString *title)
 static void add_separator(NSMenu *menu)
 {
 	[menu addItem:NSMenuItem.separatorItem];
+}
+
+static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
+			  NSTextFinderAction action)
+{
+	[menu addItemWithTitle:title
+			action:@selector(performTextFinderAction:)
+		 keyEquivalent:key]
+		.tag = action;
 }
 
 - (void)buildMenu
@@ -71,13 +86,35 @@ static void add_separator(NSMenu *menu)
 			action:@selector(performClose:)
 		 keyEquivalent:@"w"];
 
+	/* Documents are read-only, but text fields need the editing items. */
 	menu = add_menu(@"Edit");
+	[menu addItemWithTitle:@"Undo"
+			action:@selector(undo:)
+		 keyEquivalent:@"z"];
+	[menu addItemWithTitle:@"Redo"
+			action:@selector(redo:)
+		 keyEquivalent:@"Z"];
+	add_separator(menu);
+	[menu addItemWithTitle:@"Cut"
+			action:@selector(cut:)
+		 keyEquivalent:@"x"];
 	[menu addItemWithTitle:@"Copy"
 			action:@selector(copy:)
 		 keyEquivalent:@"c"];
+	[menu addItemWithTitle:@"Paste"
+			action:@selector(paste:)
+		 keyEquivalent:@"v"];
 	[menu addItemWithTitle:@"Select All"
 			action:@selector(selectAll:)
 		 keyEquivalent:@"a"];
+	add_separator(menu);
+	add_find_item(menu, @"Find…", @"f",
+		      NSTextFinderActionShowFindInterface);
+	add_find_item(menu, @"Find Next", @"g", NSTextFinderActionNextMatch);
+	add_find_item(menu, @"Find Previous", @"G",
+		      NSTextFinderActionPreviousMatch);
+	add_find_item(menu, @"Use Selection for Find", @"e",
+		      NSTextFinderActionSetSearchString);
 
 	menu = add_menu(@"View");
 	[menu addItemWithTitle:@"Actual Size"
@@ -103,6 +140,13 @@ static void add_separator(NSMenu *menu)
 	[menu addItemWithTitle:@"Zoom"
 			action:@selector(performZoom:)
 		 keyEquivalent:@""];
+	add_separator(menu);
+	_windowListItem = [menu addItemWithTitle:@"Window List"
+					  action:@selector(toggleWindowList:)
+				   keyEquivalent:@""];
+	_fileTreeItem = [menu addItemWithTitle:@"File Tree"
+					action:@selector(toggleFileTree:)
+				 keyEquivalent:@""];
 	NSApp.windowsMenu = menu;
 }
 
@@ -111,6 +155,22 @@ static void add_separator(NSMenu *menu)
 	(void)notification;
 	[SettingsController registerDefaults];
 	[self buildMenu];
+	[self applyShortcuts];
+	[NSNotificationCenter.defaultCenter
+		addObserver:self
+		   selector:@selector(applyShortcuts)
+		       name:NSUserDefaultsDidChangeNotification
+		     object:nil];
+}
+
+- (void)applyShortcuts
+{
+	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+
+	set_shortcut(_windowListItem,
+		     [defaults stringForKey:WindowListShortcutKey]);
+	set_shortcut(_fileTreeItem,
+		     [defaults stringForKey:FileTreeShortcutKey]);
 }
 
 /* There are no new documents to create, so offer to open one instead. */
@@ -132,6 +192,31 @@ static void add_separator(NSMenu *menu)
 	if (!_settings)
 		_settings = [SettingsController new];
 	[_settings showWindow:sender];
+}
+
+- (void)toggleWindowList:(id)sender
+{
+	(void)sender;
+	if (!_windowList)
+		_windowList = [WindowListPanel new];
+	[_windowList toggle];
+}
+
+- (void)toggleFileTree:(id)sender
+{
+	(void)sender;
+	if (!_fileTree)
+		_fileTree = [FileTreePanel new];
+	[_fileTree toggle];
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+	if (item.action == @selector(toggleWindowList:))
+		item.state = _windowList.visible;
+	else if (item.action == @selector(toggleFileTree:))
+		item.state = _fileTree.visible;
+	return YES;
 }
 
 - (void)enlargeText:(id)sender

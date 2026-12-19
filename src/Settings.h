@@ -1,13 +1,16 @@
 #import <Cocoa/Cocoa.h>
 
 /*
- * User defaults keys. The font name "default" means GitHub's default. It is
- * not an empty string because popup bindings treat that as no selection.
+ * User defaults keys. Fonts are lists of family names in order of preference,
+ * and an empty list means GitHub's default.
  */
-extern NSString *const BodyFontKey;
-extern NSString *const CodeFontKey;
+extern NSString *const BodyFontsKey;
+extern NSString *const CodeFontsKey;
 extern NSString *const FontSizeKey;
 extern NSString *const MaxWidthKey;
+/* see Shortcut.h for the format */
+extern NSString *const WindowListShortcutKey;
+extern NSString *const FileTreeShortcutKey;
 
 @interface SettingsController : NSWindowController
 

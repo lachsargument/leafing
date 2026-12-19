@@ -7,7 +7,11 @@
 #include <unistd.h>
 
 #import "AppDelegate.h"
+#import "Document.h"
+#import "Panels.h"
 #import "Settings.h"
+#import "Shortcut.h"
+#import <objc/runtime.h>
 
 static int failures;
 
@@ -57,6 +61,15 @@ static void check(WKWebView *view, NSString *what, NSString *js)
 	}
 }
 
+static id find_view(NSView *view, Class class)
+{
+	id found = [view isKindOfClass:class] ? view : nil;
+
+	for (NSView *child in view.subviews)
+		found = found ? found : find_view(child, class);
+	return found;
+}
+
 static WKWebView *open_document(NSURL *url)
 {
 	__block NSDocument *opened;
@@ -76,8 +89,9 @@ static WKWebView *open_document(NSURL *url)
 	});
 	if (!opened.windowControllers.count)
 		[opened makeWindowControllers];
-	return (WKWebView *)
-		opened.windowControllers.firstObject.window.contentView;
+	return find_view(
+		opened.windowControllers.firstObject.window.contentView,
+		WKWebView.class);
 }
 
 static void write_text(NSString *text, NSURL *url, BOOL atomically)
@@ -166,17 +180,502 @@ static void test_reload(WKWebView *view, NSURL *url)
 	      @"document.body.textContent.includes('still followed')");
 }
 
-static void check_font_popups(NSView *view)
+static void expect(const char *what, BOOL ok)
 {
-	for (NSView *child in view.subviews)
-		check_font_popups(child);
-	if (![view isKindOfClass:NSPopUpButton.class])
+	if (ok)
 		return;
-	if (![((NSPopUpButton *)view).titleOfSelectedItem
-		    isEqualToString:@"GitHub Default"]) {
-		fprintf(stderr, "FAIL: font popup shows no default\n");
-		failures++;
+	fprintf(stderr, "FAIL: %s\n", what);
+	failures++;
+}
+
+static void test_copy_button(WKWebView *view)
+{
+	/* Leave the clipboard of whoever runs the tests alone. */
+	NSPasteboard *board = [NSPasteboard pasteboardWithUniqueName];
+	Method method = class_getClassMethod(NSPasteboard.class,
+					     @selector(generalPasteboard));
+	IMP original = method_setImplementation(
+		method, imp_implementationWithBlock(^(id self) {
+			(void)self;
+			return board;
+		}));
+
+	check(view, @"copy button on each code block",
+	      @"document.querySelectorAll('.code-block > pre + .copy-button')"
+	       ".length === 2");
+	is_true(view, @"document.querySelectorAll('.copy-button')[1].click()");
+	expect("copied code", wait_until(^{
+		       return [[board stringForType:NSPasteboardTypeString]
+			       isEqualToString:@"int x;"];
+	       }));
+	method_setImplementation(method, original);
+	[board releaseGlobally];
+}
+
+static BOOL matches_page(WKWebView *view, NSColor *color)
+{
+	NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+	NSString *css = [NSString stringWithFormat:@"rgb(%.0f, %.0f, %.0f)",
+						   rgb.redComponent * 255,
+						   rgb.greenComponent * 255,
+						   rgb.blueComponent * 255];
+
+	return is_true(
+		view,
+		[NSString stringWithFormat:@"getComputedStyle(document.body)"
+					    ".backgroundColor === '%@'",
+					   css]);
+}
+
+static void test_title_bar(WKWebView *view)
+{
+	NSWindow *window = view.window;
+
+	/*
+	 * WebKit stops reporting scrolls a few seconds after a page is off
+	 * screen. A clear window counts as on screen without disturbing anyone.
+	 */
+	window.alphaValue = 0;
+	window.ignoresMouseEvents = YES;
+	[window orderFrontRegardless];
+
+	for (NSAppearanceName name in
+	     @[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]) {
+		window.appearance = [NSAppearance appearanceNamed:name];
+		expect("title bar has the color of the page", wait_until(^{
+			       return matches_page(view,
+						   window.backgroundColor);
+		       }));
 	}
+	window.appearance = nil;
+
+	for (int i = 0; i < 2; i++) {
+		is_true(view, @"scrollTo(0, 0)");
+		expect("title bar blends in at the top", wait_until(^{
+			       return window.titlebarAppearsTransparent;
+		       }));
+		is_true(view, @"scrollTo(0, 300)");
+		expect("title bar is opaque above scrolled text", wait_until(^{
+			       return (BOOL)!window.titlebarAppearsTransparent;
+		       }));
+	}
+}
+
+static NSMenuItem *menu_item(NSString *title)
+{
+	for (NSMenuItem *menu in NSApp.mainMenu.itemArray)
+		if ([menu.submenu itemWithTitle:title])
+			return [menu.submenu itemWithTitle:title];
+	return nil;
+}
+
+/* AppKit silently uses only the first of two items with the same keys. */
+static void test_shortcuts(void)
+{
+	NSMutableSet *seen = [NSMutableSet new];
+
+	for (NSMenuItem *menu in NSApp.mainMenu.itemArray)
+		for (NSMenuItem *item in menu.submenu.itemArray) {
+			NSString *keys = [NSString
+				stringWithFormat:
+					@"%lu %@",
+					(unsigned long)
+						item.keyEquivalentModifierMask,
+					item.keyEquivalent];
+
+			if (!item.keyEquivalent.length)
+				continue;
+			expect(item.title.UTF8String,
+			       ![seen containsObject:keys]);
+			[seen addObject:keys];
+		}
+	expect("window list shortcut",
+	       [menu_item(@"Window List").keyEquivalent isEqual:@"l"]);
+	expect("file tree shortcut",
+	       [menu_item(@"File Tree").keyEquivalent isEqual:@"t"]);
+}
+
+static NSEvent *key_down(NSEventModifierFlags flags, unsigned short code)
+{
+	return [NSEvent keyEventWithType:NSEventTypeKeyDown
+				   location:NSZeroPoint
+			      modifierFlags:flags
+				  timestamp:0
+			       windowNumber:0
+				    context:nil
+				 characters:@"?"
+		charactersIgnoringModifiers:@"?"
+				  isARepeat:NO
+				    keyCode:code];
+}
+
+/* Key codes are positions, so which letter they give depends on the layout. */
+static void test_custom_shortcuts(void)
+{
+	const NSEventModifierFlags command = NSEventModifierFlagCommand;
+	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+	NSMenuItem *list = menu_item(@"Window List");
+	ShortcutButton *button = [[ShortcutButton alloc]
+		initWithDefaultsKey:WindowListShortcutKey];
+	ShortcutButton *second = [[ShortcutButton alloc]
+		initWithDefaultsKey:FileTreeShortcutKey];
+	NSEvent *keys = key_down(command | NSEventModifierFlagOption, 40);
+	NSString *letter =
+		[keys charactersByApplyingModifiers:0].lowercaseString;
+	NSString *wanted = [@"~@" stringByAppendingString:letter];
+
+	expect("shift from an upper case letter",
+	       [shortcut_of(menu_item(@"Redo")) isEqual:@"$@z"]);
+	expect("default title", [button.title isEqual:@"\u2318L"]);
+
+	[button performClick:nil];
+	[button performSelector:@selector(record:) withObject:key_down(0, 40)];
+	expect("plain key refused", [shortcut_of(list) isEqual:@"@l"]);
+	[button performSelector:@selector(record:) withObject:keys];
+	expect("recorded shortcut reaches the menu",
+	       [shortcut_of(list) isEqual:wanted]);
+	expect("recorded title",
+	       [button.title isEqual:[@"\u2325\u2318"
+					     stringByAppendingString:
+						     letter.uppercaseString]]);
+
+	[second performClick:nil];
+	[second performSelector:@selector(record:) withObject:keys];
+	expect("shortcut in use refused",
+	       [second.title isEqual:@"Used by Window List"] &&
+		       [shortcut_of(menu_item(@"File Tree")) isEqual:@"@t"]);
+	[second performSelector:@selector(record:) withObject:key_down(0, 53)];
+	expect("escape cancels", [second.title isEqual:@"\u2318T"]);
+
+	[button performClick:nil];
+	[button performSelector:@selector(record:) withObject:key_down(0, 51)];
+	expect("delete removes the shortcut",
+	       !list.keyEquivalent.length && [button.title isEqual:@"None"]);
+	[defaults removeObjectForKey:WindowListShortcutKey];
+	expect("default is back", [shortcut_of(list) isEqual:@"@l"]);
+}
+
+/* Text fields get these shortcuts only if the menu has them. */
+static void test_edit_menu(void)
+{
+	expect("undo", [menu_item(@"Undo").keyEquivalent isEqual:@"z"]);
+	expect("redo", [menu_item(@"Redo").keyEquivalent isEqual:@"Z"]);
+	expect("cut", menu_item(@"Cut").action == @selector(cut:));
+	expect("copy", menu_item(@"Copy").action == @selector(copy:));
+	expect("paste",
+	       menu_item(@"Paste").action == @selector(paste:) &&
+		       [menu_item(@"Paste").keyEquivalent isEqual:@"v"]);
+}
+
+static void send_find(NSDocument *document, NSMenuItem *item)
+{
+	[NSApp sendAction:@selector(performTextFinderAction:)
+		       to:document
+		     from:item];
+}
+
+static NSMenuItem *find_item(NSTextFinderAction action)
+{
+	NSMenuItem *item = [NSMenuItem new];
+
+	item.action = @selector(performTextFinderAction:);
+	item.tag = action;
+	return item;
+}
+
+static void test_find(WKWebView *view)
+{
+	NSWindow *window = view.window;
+	Document *document = window.windowController.document;
+	NSObject<NSTextFinderBarContainer> *container = (id)window.contentView;
+	NSPasteboard *board =
+		[NSPasteboard pasteboardWithName:NSPasteboardNameFind];
+	NSString *saved = [board stringForType:NSPasteboardTypeString];
+	NSMenuItem *replace = find_item(NSTextFinderActionShowReplaceInterface);
+	NSSearchField *field;
+
+	expect("find bar starts hidden", !container.findBarVisible);
+	send_find(document, menu_item(@"Find…"));
+	expect("find bar shown", container.findBarVisible);
+	expect("find bar offers no Replace",
+	       ![document validateUserInterfaceItem:replace]);
+
+	field = find_view(container.findBarView, NSSearchField.class);
+	[window makeFirstResponder:field];
+	[(NSTextView *)field.currentEditor
+		      insertText:@"WIDE"
+		replacementRange:NSMakeRange(NSNotFound, 0)];
+	send_find(document, find_item(NSTextFinderActionHideFindInterface));
+	expect("find bar hidden again", !container.findBarVisible);
+	expect("keyboard goes back to the document",
+	       window.firstResponder == view);
+	expect("typing leaves the document unmodified",
+	       !document.documentEdited);
+
+	/* The page selection only follows the matches without the bar. */
+	send_find(document, menu_item(@"Find Next"));
+	check(view, @"first match",
+	      @"getSelection().toString() === 'wide' && "
+	       "getSelection().anchorOffset === 3");
+	send_find(document, menu_item(@"Find Next"));
+	check(view, @"second match", @"getSelection().anchorOffset === 8");
+	send_find(document, menu_item(@"Find Next"));
+	check(view, @"third match", @"getSelection().anchorOffset === 13");
+	send_find(document, menu_item(@"Find Previous"));
+	check(view, @"previous match", @"getSelection().anchorOffset === 8");
+
+	[board clearContents];
+	if (saved)
+		[board setString:saved forType:NSPasteboardTypeString];
+}
+
+static void add_labels(NSView *view, NSMutableArray *labels)
+{
+	if ([view isKindOfClass:NSTextField.class])
+		[labels addObject:((NSTextField *)view).stringValue];
+	for (NSView *child in view.subviews)
+		add_labels(child, labels);
+}
+
+/* All rows in one string, with ">" before the selected one. */
+static NSString *rows(NSTableView *table)
+{
+	NSMutableArray *titles = [NSMutableArray new];
+	NSInteger row;
+
+	for (row = 0; row < table.numberOfRows; row++) {
+		NSMutableArray *labels = [NSMutableArray new];
+		NSString *mark = table.selectedRow == row ? @">" : @"";
+
+		add_labels([table viewAtColumn:0 row:row makeIfNecessary:YES],
+			   labels);
+		[titles addObject:[mark stringByAppendingString:
+						  [labels componentsJoinedByString:
+								  @" "]]];
+	}
+	return [titles componentsJoinedByString:@"|"];
+}
+
+static void expect_rows(NSTableView *table, NSString *want)
+{
+	NSString *got = rows(table);
+
+	if (![got isEqualToString:want])
+		fprintf(stderr, "  want: %s\n  got:  %s\n", want.UTF8String,
+			got.UTF8String);
+	expect("rows", [got isEqualToString:want]);
+}
+
+/* The hover fill is as tall as the button wants to be, not as it is. */
+static void expect_square(NSButton *button)
+{
+	NSSize size = [button alignmentRectForFrame:button.frame].size;
+
+	expect("icon button is square",
+	       size.width > 10 && size.width == size.height &&
+		       size.height == button.intrinsicContentSize.height);
+}
+
+static void check_hover(NSView *cell)
+{
+	NSButton *button = find_view(cell, NSButton.class);
+	NSEvent *event = [NSApp currentEvent];
+
+	[cell layoutSubtreeIfNeeded];
+	expect_square(button);
+	[cell mouseEntered:event];
+	expect("close button shown below the pointer", button.alphaValue == 1);
+	[cell mouseExited:event];
+	expect("close button hidden away from the pointer",
+	       button.alphaValue == 0);
+}
+
+static NSDocument *document_for(WKWebView *view)
+{
+	return view.window.windowController.document;
+}
+
+static void test_filter(FileTreePanel *tree, NSOutlineView *outline)
+{
+	NSSearchField *filter =
+		find_view(tree.contentView, NSSearchField.class);
+
+	/* matches come from folders that were never opened, too */
+	filter.stringValue = @"E";
+	[filter sendAction:filter.action to:filter.target];
+	expect("filter results", wait_until(^{
+		       return [rows(outline)
+			       isEqual:@"first file.md docs|"
+					"other one.md docs|"
+					"second.md docs|deep.md sub"];
+	       }));
+	filter.stringValue = @"DEEP";
+	[filter sendAction:filter.action to:filter.target];
+	expect("narrower filter", wait_until(^{
+		       return [rows(outline) isEqual:@"deep.md sub"];
+	       }));
+	expect("path below the root on hover",
+	       [[[outline viewAtColumn:0 row:0
+		       makeIfNecessary:YES] toolTip] isEqual:@"sub/deep.md"]);
+	[tree performSelector:@selector(showCurrent)];
+	expect("filter cleared", !filter.stringValue.length);
+	expect_rows(outline, @"sub|first file.md|other one.md|>second.md");
+}
+
+static void test_panels(WKWebView *first, WKWebView *second, NSURL *folder)
+{
+	NSFileManager *files = NSFileManager.defaultManager;
+	WindowListPanel *list = [WindowListPanel new];
+	FileTreePanel *tree = [FileTreePanel new];
+	NSTableView *table = find_view(list.contentView, NSTableView.class);
+	NSOutlineView *outline =
+		find_view(tree.contentView, NSOutlineView.class);
+	NSURL *sub = [folder URLByAppendingPathComponent:@"sub"];
+	NSURL *deep = [sub URLByAppendingPathComponent:@"deep.md"];
+	WKWebView *inner;
+	NSPopUpButton *folders;
+	NSView *bar;
+
+	[list updateForDocument:document_for(second)];
+	expect_rows(table, @"first file.md docs|>second.md docs");
+	[tree updateForDocument:document_for(second)];
+	expect_rows(outline, @"first file.md|other one.md|>second.md");
+
+	[files createDirectoryAtURL:sub
+		withIntermediateDirectories:NO
+				 attributes:nil
+				      error:NULL];
+	write_text(@"# Deep\n", deep, NO);
+	[tree updateForDocument:document_for(first)];
+	expect_rows(outline, @"sub|>first file.md|other one.md|second.md");
+
+	/* a file further down keeps the root and expands its folders */
+	inner = open_document(deep);
+	[tree updateForDocument:document_for(inner)];
+	expect_rows(outline,
+		    @"sub|>deep.md|first file.md|other one.md|second.md");
+	[tree updateForDocument:document_for(first)];
+	expect_rows(outline,
+		    @"sub|deep.md|>first file.md|other one.md|second.md");
+
+	[tree.contentView layoutSubtreeIfNeeded];
+	folders = find_view(tree.contentView, NSPopUpButton.class);
+	expect("folder menu stays inside the panel",
+	       NSContainsRect(NSInsetRect(tree.contentView.bounds, 4, 0),
+			      [folders convertRect:folders.bounds
+					    toView:tree.contentView]));
+
+	/* the last view of the panel is the bar with the filter */
+	bar = ((NSStackView *)tree.contentView).arrangedSubviews.lastObject;
+	expect_square(((NSStackView *)bar).arrangedSubviews.lastObject);
+
+	/* choosing the parent folder shows it with this one inside */
+	expect("folder menu",
+	       [folders.titleOfSelectedItem isEqualToString:@"docs"]);
+	[folders.menu performActionForItemAtIndex:1];
+	expect_rows(outline, @"docs|sub|>first file.md|other one.md|second.md");
+
+	/* going into a folder lasts until another document comes up */
+	[tree performSelector:@selector(openNode:)
+		   withObject:[outline itemAtRow:1]];
+	expect_rows(outline, @"deep.md");
+	[tree updateForDocument:document_for(first)];
+	expect_rows(outline, @"deep.md");
+	[tree updateForDocument:document_for(second)];
+	expect_rows(outline, @"sub|first file.md|other one.md|>second.md");
+
+	test_filter(tree, outline);
+	[tree updateForDocument:document_for(second)];
+	write_text(@"", [folder URLByAppendingPathComponent:@"a new.md"], NO);
+	[tree updateForDocument:document_for(second)];
+	expect_rows(outline,
+		    @"sub|a new.md|first file.md|other one.md|>second.md");
+
+	[list updateForDocument:document_for(second)];
+	check_hover([table viewAtColumn:0 row:0 makeIfNecessary:YES]);
+	[(NSButton *)find_view([table viewAtColumn:0 row:2 makeIfNecessary:YES],
+			       NSButton.class) performClick:nil];
+	[list updateForDocument:nil];
+	expect_rows(table, @"first file.md docs|second.md docs");
+}
+
+static void test_font_list(WKWebView *view)
+{
+	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+	SettingsController *settings = [SettingsController new];
+	NSView *content = settings.window.contentView;
+	NSTokenField *field = find_view(content, NSTokenField.class);
+	NSPopUpButton *add = find_view(field.superview, NSPopUpButton.class);
+	NSArray *names, *fonts = @[@"Menlo", @"Georgia"];
+	NSInteger selected = 0;
+	CGFloat height;
+	NSNotification *typed = [NSNotification notificationWithName:@""
+							      object:field];
+
+	expect("no fonts by default", ![field.objectValue count]);
+	field.objectValue = @[@"menlo", @"No Such Font", @"Georgia", @"Menlo"];
+	[field.delegate controlTextDidChange:typed];
+	expect("installed fonts in order, once",
+	       [[defaults arrayForKey:BodyFontsKey] isEqual:fonts]);
+	check(view, @"page uses the fonts in order",
+	      @"getComputedStyle(document.body).fontFamily"
+	       ".startsWith('Menlo, Georgia, -apple-system')");
+
+	names = [field.delegate tokenField:field
+		   completionsForSubstring:@"men"
+			      indexOfToken:0
+		       indexOfSelectedItem:&selected];
+	expect("names that start alike come first",
+	       [names.firstObject isEqual:@"Menlo"]);
+	expect("no name is filled in while typing", selected == -1);
+
+	[add.menu
+		performActionForItemAtIndex:
+			[add indexOfItemWithRepresentedObject:@"Courier New"]];
+	fonts = [fonts arrayByAddingObject:@"Courier New"];
+	expect("menu adds to the end",
+	       [[defaults arrayForKey:BodyFontsKey] isEqual:fonts]);
+	expect("field shows the added font", [field.objectValue isEqual:fonts]);
+
+	/* tokens that do not fit would be invisible */
+	[content layoutSubtreeIfNeeded];
+	height = NSHeight(field.frame);
+	[defaults setObject:[fonts arrayByAddingObjectsFromArray:@[
+			  @"Times New Roman", @"Helvetica Neue", @"Songti SC"
+		  ]]
+		     forKey:BodyFontsKey];
+	[content layoutSubtreeIfNeeded];
+	expect("field grows with the fonts", NSHeight(field.frame) > height);
+
+	/* as with Restore Defaults while the field has the keyboard */
+	[settings.window makeFirstResponder:field];
+	[defaults removeObjectForKey:BodyFontsKey];
+	expect("field is empty again", ![field.objectValue count]);
+	[settings.window makeFirstResponder:nil];
+	expect("old fonts are not saved again",
+	       ![[defaults arrayForKey:BodyFontsKey] count]);
+	check(view, @"page uses GitHub's font again",
+	      @"!document.body.style.fontFamily");
+}
+
+static void test_width_setting(WKWebView *view)
+{
+	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+	NSView *content = [SettingsController new].window.contentView;
+	NSSlider *slider = find_view(content, NSSlider.class);
+	NSTextField *field = slider.superview.subviews.lastObject;
+
+	expect("default width", [field.stringValue isEqual:@"980"]);
+	slider.doubleValue = 700.4;
+	[slider sendAction:slider.action to:slider.target];
+	expect("field follows the slider", [field.stringValue isEqual:@"700"]);
+
+	/* more than the slider can show must not be cut back to its end */
+	[defaults setDouble:2000 forKey:MaxWidthKey];
+	expect("slider stops at its end", slider.doubleValue == 1600);
+	expect("field shows more", [field.stringValue isEqual:@"2000"]);
+	check(view, @"page uses the width",
+	      @"document.body.style.maxWidth === '2000px'");
 }
 
 static void test_settings(WKWebView *view)
@@ -185,9 +684,9 @@ static void test_settings(WKWebView *view)
 
 	check(view, @"default size",
 	      @"getComputedStyle(document.body).fontSize === '16px'");
-	check_font_popups([SettingsController new].window.contentView);
-	[defaults setObject:@"Odd \"Name\"" forKey:BodyFontKey];
-	[defaults setObject:@"Menlo" forKey:CodeFontKey];
+
+	[defaults setObject:@[@"Odd \"Name\"", @"Georgia"] forKey:BodyFontsKey];
+	[defaults setObject:@[@"Menlo"] forKey:CodeFontsKey];
 	[SettingsController changeFontSizeBy:4];
 	check(view, @"changed size",
 	      @"getComputedStyle(document.body).fontSize === '20px'");
@@ -253,7 +752,7 @@ static void run_tests(void)
 	NSString *tall = [@"" stringByPaddingToLength:4000
 					   withString:@"line\n\n"
 				      startingAtIndex:0];
-	WKWebView *view;
+	WKWebView *view, *first_view;
 
 	[files createDirectoryAtURL:folder
 		withIntermediateDirectories:YES
@@ -274,8 +773,18 @@ static void run_tests(void)
 	/* A reload loop only starts after a first real change. */
 	write_text(sample, first, NO);
 	test_idle(view);
+	test_copy_button(view);
+	test_edit_menu();
+	test_shortcuts();
+	test_custom_shortcuts();
+	test_find(view);
+	first_view = view;
 	view = open_document(second);
+	test_panels(first_view, view, folder);
 	test_links(view, other);
+	test_title_bar(view);
+	test_font_list(view);
+	test_width_setting(view);
 	test_settings(view);
 
 	[files removeItemAtURL:root error:NULL];

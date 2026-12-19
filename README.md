@@ -52,4 +52,4 @@ xattr -dr com.apple.quarantine /Applications/Leafing.app
 Leafing is licensed under [BSD 2-Clause](LICENSE).
 
 Licenses of bundled third-party code are listed
-in [third-party licenses](THIRD_PARTY_LICENSES.txt).
+in [third-party licenses](THIRD_PARTY_LICENSES.md).

@@ -60,6 +60,26 @@ function highlightCode(article) {
   }
 }
 
+function addCopyButtons(article) {
+  for (const pre of article.querySelectorAll('pre')) {
+    // The button sits outside the scrolling element so that it stays put. The
+    // wrapper uses GitHub's class because its stylesheet handles the spacing.
+    const box = document.createElement('div');
+    box.className = 'highlight code-block';
+    const button = document.createElement('button');
+    button.className = 'copy-button';
+    button.setAttribute('aria-label', 'Copy code');
+    button.addEventListener('click', () => {
+      const text = pre.textContent.replace(/\n$/, '');
+      webkit.messageHandlers.copy.postMessage(text);
+      button.classList.add('copied');
+      setTimeout(() => button.classList.remove('copied'), 1500);
+    });
+    pre.replaceWith(box);
+    box.append(pre, button);
+  }
+}
+
 // Replacing only the content keeps the scroll position across reloads.
 function render(html, base) {
   document.querySelector('base').href = base;
@@ -69,18 +89,19 @@ function render(html, base) {
   addHeadingIds(article);
   markTaskLists(article);
   highlightCode(article);
+  addCopyButtons(article);
 }
 
 // The keys are the user defaults names from Settings.h.
-function applyStyle({BodyFont, CodeFont, FontSize, MaxWidth}) {
+function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   const style = document.body.style;
-  const family = (name, fallback) =>
-    name === 'default' ? '' : `${JSON.stringify(name)}, ${fallback}`;
-  style.fontFamily = family(BodyFont, '-apple-system, sans-serif');
   // An empty value removes the property, which restores GitHub's default.
+  const families = (names, fallback) =>
+    names.length ? [...names.map(n => JSON.stringify(n)), fallback].join() : '';
+  style.fontFamily = families(BodyFonts, '-apple-system, sans-serif');
   style.setProperty(
     '--fontStack-monospace',
-    family(CodeFont, 'ui-monospace, monospace'),
+    families(CodeFonts, 'ui-monospace, monospace'),
   );
   style.fontSize = `${FontSize}px`;
   style.maxWidth = `${MaxWidth}px`;
@@ -92,3 +113,13 @@ function scrollToAnchor(name) {
     : document.documentElement;
   target?.scrollIntoView();
 }
+
+// tell the window when content starts or stops going below its title bar
+let scrolled;
+function reportScroll() {
+  if (scrollY > 0 === scrolled) return;
+  scrolled = scrollY > 0;
+  webkit.messageHandlers.scrolled.postMessage(scrolled);
+}
+addEventListener('scroll', reportScroll);
+reportScroll();

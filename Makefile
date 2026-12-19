@@ -19,6 +19,8 @@ CMARK := vendor/cmark-gfm
 TARGET := $(addprefix -arch ,$(ARCHS)) -mmacosx-version-min=12.0
 INCLUDES := -Isrc -I$(CMARK)/src/include -I$(CMARK)/extensions/include
 WARNINGS := -Wall -Wextra -pedantic
+# -MP keeps the build working after a header is deleted.
+DEPFLAGS := -MMD -MP
 FRAMEWORKS := -framework Cocoa -framework WebKit
 
 APP_SRC := $(wildcard src/*.c src/*.m)
@@ -27,7 +29,7 @@ APP_OBJ := $(APP_SRC:%=$(BUILD)/obj/%.o)
 CMARK_OBJ := $(CMARK_SRC:%=$(BUILD)/obj/%.o)
 TEST_OBJ := $(BUILD)/obj/tests/test_markdown.c.o $(BUILD)/obj/tests/test_app.m.o
 RESOURCES := $(filter-out resources/Info.plist,$(wildcard resources/*)) \
-	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.txt
+	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.md
 
 .PHONY: all test install dist format clean
 all: $(APP)
@@ -38,12 +40,12 @@ $(BUILD)/obj/vendor/%.c.o: vendor/%.c Makefile
 
 $(BUILD)/obj/%.c.o: %.c Makefile
 	@mkdir -p $(@D)
-	$(CC) -c -std=c11 $(WARNINGS) $(CFLAGS) $(TARGET) $(INCLUDES) -MMD -o $@ $<
+	$(CC) -c -std=c11 $(WARNINGS) $(CFLAGS) $(TARGET) $(INCLUDES) $(DEPFLAGS) -o $@ $<
 
 $(BUILD)/obj/%.m.o: %.m Makefile
 	@mkdir -p $(@D)
 	$(CC) -c -std=c11 -fobjc-arc $(WARNINGS) $(CFLAGS) $(TARGET) $(INCLUDES) \
-		-MMD -o $@ $<
+		$(DEPFLAGS) -o $@ $<
 
 $(APP): $(APP_OBJ) $(CMARK_OBJ) $(RESOURCES) resources/Info.plist
 	rm -rf $@

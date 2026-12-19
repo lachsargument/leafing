@@ -1,7 +1,38 @@
 #import "MarkdownView.h"
 
+#import "Document.h"
 #import "Settings.h"
 #include "markdown.h"
+
+/*
+ * Receives what viewer.js sends. This is not the view itself because the web
+ * configuration retains its handlers, which would keep the view alive.
+ */
+@interface PageMessages : NSObject <WKScriptMessageHandler>
+@property (weak) WKWebView *view;
+@end
+
+@implementation PageMessages
+
+- (void)userContentController:(WKUserContentController *)controller
+	didReceiveScriptMessage:(WKScriptMessage *)message
+{
+	(void)controller;
+	if ([message.name isEqualToString:@"copy"]) {
+		[NSPasteboard.generalPasteboard clearContents];
+		[NSPasteboard.generalPasteboard
+			setString:message.body
+			  forType:NSPasteboardTypeString];
+		return;
+	}
+	/*
+	 * AppKit makes the title bar opaque when a web view scrolls below it,
+	 * but does not go back at the top, so do both here.
+	 */
+	self.view.window.titlebarAppearsTransparent = ![message.body boolValue];
+}
+
+@end
 
 @interface MarkdownView () <WKNavigationDelegate>
 @end
@@ -33,6 +64,7 @@ static WKUserScript *bundled_script(NSString *name)
 - (instancetype)initWithFrame:(NSRect)frame
 {
 	WKWebViewConfiguration *config = [WKWebViewConfiguration new];
+	PageMessages *messages = [PageMessages new];
 
 	/* Documents are untrusted. Only our isolated scripts may run. */
 	config.defaultWebpagePreferences.allowsContentJavaScript = NO;
@@ -40,11 +72,17 @@ static WKUserScript *bundled_script(NSString *name)
 	for (NSString *name in @[@"highlight.min", @"viewer"])
 		[config.userContentController
 			addUserScript:bundled_script(name)];
+	for (NSString *name in @[@"copy", @"scrolled"])
+		[config.userContentController
+			addScriptMessageHandler:messages
+				   contentWorld:WKContentWorld.defaultClientWorld
+					   name:name];
 
 	self = [super initWithFrame:frame configuration:config];
 	if (!self)
 		return nil;
 
+	messages.view = self;
 	self.navigationDelegate = self;
 	[NSNotificationCenter.defaultCenter
 		addObserver:self
@@ -53,6 +91,12 @@ static WKUserScript *bundled_script(NSString *name)
 		     object:nil];
 	[self loadViewer];
 	return self;
+}
+
+/* The find bar asks for this to decide whether to offer Replace. */
+- (BOOL)isEditable
+{
+	return NO;
 }
 
 - (void)loadViewer
@@ -97,7 +141,7 @@ static WKUserScript *bundled_script(NSString *name)
 - (void)applyStyle
 {
 	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-	NSArray *keys = @[BodyFontKey, CodeFontKey, FontSizeKey, MaxWidthKey];
+	NSArray *keys = @[BodyFontsKey, CodeFontsKey, FontSizeKey, MaxWidthKey];
 
 	/* Defaults can change on any thread, but WebKit is main only. */
 	if (!NSThread.isMainThread) {
@@ -190,17 +234,7 @@ static WKUserScript *bundled_script(NSString *name)
 
 	type = [documents typeForContentsOfURL:file error:NULL];
 	if (type && [documents documentClassForType:type]) {
-		[documents
-			openDocumentWithContentsOfURL:file
-					      display:YES
-				    completionHandler:^(NSDocument *document,
-							BOOL alreadyOpen,
-							NSError *error) {
-					    (void)document;
-					    (void)alreadyOpen;
-					    if (error)
-						    [NSApp presentError:error];
-				    }];
+		[Document openFile:file];
 		return;
 	}
 	/* Opening it could run a program the document's author picked. */

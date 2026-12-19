@@ -8,6 +8,38 @@
   padding: 32px;
 }
 
+.code-block {
+  position: relative;
+}
+
+.copy-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-default);
+  color: var(--fgColor-muted);
+  font: 12px -apple-system, sans-serif;
+  opacity: 0;
+}
+
+.code-block:hover .copy-button,
+.copy-button:focus-visible,
+.copy-button.copied {
+  opacity: 1;
+}
+
+/* Generated text, so that neither find nor a text selection includes it. */
+.copy-button::before {
+  content: 'Copy';
+}
+
+.copy-button.copied::before {
+  content: 'Copied';
+}
+
 /* Map highlight.js tokens onto GitHub's own syntax colors. */
 .hljs-keyword,
 .hljs-doctag,

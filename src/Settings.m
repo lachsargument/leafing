@@ -1,22 +1,30 @@
 #import "Settings.h"
 
-NSString *const BodyFontKey = @"BodyFont";
-NSString *const CodeFontKey = @"CodeFont";
+#import "FontList.h"
+#import "Shortcut.h"
+
+NSString *const BodyFontsKey = @"BodyFonts";
+NSString *const CodeFontsKey = @"CodeFonts";
 NSString *const FontSizeKey = @"FontSize";
 NSString *const MaxWidthKey = @"MaxWidth";
+NSString *const WindowListShortcutKey = @"WindowListShortcut";
+NSString *const FileTreeShortcutKey = @"FileTreeShortcut";
 
 static const double min_font_size = 9;
 static const double max_font_size = 48;
+static const CGFloat control_width = 320;
 
 @implementation SettingsController
 
 + (void)registerDefaults
 {
 	NSDictionary *initial = @{
-		BodyFontKey: @"default",
-		CodeFontKey: @"default",
+		BodyFontsKey: @[],
+		CodeFontsKey: @[],
 		FontSizeKey: @16,
 		MaxWidthKey: @980,
+		WindowListShortcutKey: @"@l",
+		FileTreeShortcutKey: @"@t",
 	};
 
 	[NSUserDefaults.standardUserDefaults registerDefaults:initial];
@@ -42,60 +50,54 @@ static void bind_setting(NSView *view, NSString *binding, NSString *key)
 		    options:nil];
 }
 
-static NSPopUpButton *font_popup(NSString *key)
+static NSView *font_list(NSString *key)
 {
-	NSPopUpButton *popup = [NSPopUpButton new];
-	NSFontManager *fonts = NSFontManager.sharedFontManager;
+	return [[FontList alloc] initWithDefaultsKey:key width:control_width];
+}
 
-	[popup addItemWithTitle:@"GitHub Default"];
-	popup.lastItem.representedObject = @"default";
-	[popup.menu addItem:NSMenuItem.separatorItem];
-	/*
-	 * List every family for code too. Many CJK monospaced fonts do not set
-	 * the fixed-pitch flag, so filtering on it would hide them.
-	 */
-	for (NSString *family in fonts.availableFontFamilies) {
-		NSString *title = [fonts localizedNameForFamily:family
-							   face:nil];
-		NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title
-							      action:NULL
-						       keyEquivalent:@""];
+static NSTextField *number_field(NSString *key, double min, double max)
+{
+	NSNumberFormatter *format = [NSNumberFormatter new];
+	NSTextField *field = [NSTextField new];
 
-		item.representedObject = family;
-		[popup.menu addItem:item];
-	}
-	[popup.widthAnchor constraintEqualToConstant:260].active = YES;
-	bind_setting(popup, NSSelectedObjectBinding, key);
-	return popup;
+	format.minimum = @(min);
+	format.maximum = @(max);
+	/* the slider produces fractions */
+	format.maximumFractionDigits = 0;
+	field.formatter = format;
+	[field.widthAnchor constraintEqualToConstant:48].active = YES;
+	bind_setting(field, NSValueBinding, key);
+	return field;
 }
 
 static NSView *size_field(void)
 {
-	NSNumberFormatter *format = [NSNumberFormatter new];
-	NSTextField *field = [NSTextField new];
 	NSStepper *stepper = [NSStepper new];
 
-	format.minimum = @(min_font_size);
-	format.maximum = @(max_font_size);
-	field.formatter = format;
-	[field.widthAnchor constraintEqualToConstant:48].active = YES;
 	stepper.minValue = min_font_size;
 	stepper.maxValue = max_font_size;
-	bind_setting(field, NSValueBinding, FontSizeKey);
 	bind_setting(stepper, NSValueBinding, FontSizeKey);
-	return [NSStackView stackViewWithViews:@[field, stepper]];
+	return [NSStackView stackViewWithViews:@[
+		number_field(FontSizeKey, min_font_size, max_font_size), stepper
+	]];
 }
 
-static NSView *width_slider(void)
+static NSView *width_field(void)
 {
 	NSSlider *slider = [NSSlider sliderWithValue:0
 					    minValue:480
 					    maxValue:1600
 					      target:nil
 					      action:NULL];
+	/* The field goes further than the slider, for very wide screens. */
+	NSStackView *stack = [NSStackView stackViewWithViews:@[
+		slider, number_field(MaxWidthKey, slider.minValue, 9999)
+	]];
 
 	bind_setting(slider, NSValueBinding, MaxWidthKey);
-	return slider;
+	[stack.widthAnchor constraintEqualToConstant:control_width].active =
+		YES;
+	return stack;
 }
 
 - (instancetype)init
@@ -115,18 +117,39 @@ static NSView *width_slider(void)
 			 target:NSUserDefaultsController
 					.sharedUserDefaultsController
 			 action:@selector(revertToInitialValues:)];
+	NSBox *line = [NSBox new];
 	NSGridView *grid = [NSGridView gridViewWithViews:@[
-		@[label(@"Text font:"), font_popup(BodyFontKey)],
-		@[label(@"Code font:"), font_popup(CodeFontKey)],
+		@[label(@"Text font:"), font_list(BodyFontsKey)],
+		@[label(@"Code font:"), font_list(CodeFontsKey)],
 		@[label(@"Text size:"), size_field()],
-		@[label(@"Maximum width:"), width_slider()],
+		@[label(@"Maximum width:"), width_field()],
+		@[
+			label(@"Window List shortcut:"),
+			[[ShortcutButton alloc]
+				initWithDefaultsKey:WindowListShortcutKey]
+		],
+		@[
+			label(@"File Tree shortcut:"),
+			[[ShortcutButton alloc]
+				initWithDefaultsKey:FileTreeShortcutKey]
+		],
+		@[line],
 		@[NSGridCell.emptyContentView, reset],
 	]];
 	NSView *content = window.contentView;
+	NSGridRow *lineRow;
+	NSLayoutConstraint *shrink;
 
 	self = [super initWithWindow:window];
 	if (!self)
 		return nil;
+
+	/* set the button apart, as it changes all of the settings above */
+	line.boxType = NSBoxSeparator;
+	lineRow = [grid cellForView:line].row;
+	[lineRow mergeCellsInRange:NSMakeRange(0, 2)];
+	lineRow.topPadding = 10;
+	lineRow.bottomPadding = 6;
 
 	grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 	[grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
@@ -144,6 +167,13 @@ static NSView *width_slider(void)
 			constraintEqualToAnchor:content.trailingAnchor
 				       constant:-20],
 	]];
+	/*
+	 * A window grows with its content by itself but keeps its size when
+	 * the content shrinks, unless something pulls harder than that.
+	 */
+	shrink = [content.heightAnchor constraintEqualToConstant:0];
+	shrink.priority = NSLayoutPriorityWindowSizeStayPut + 1;
+	shrink.active = YES;
 	window.title = @"Settings";
 	[window center];
 	return self;
