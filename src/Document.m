@@ -71,15 +71,30 @@
 - (void)presentedItemDidChange
 {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		/*
-		 * This fails while another program is between deleting and
-		 * rewriting the file. Keep the old text until it is back.
-		 */
-		if (self.fileURL)
-			[self revertToContentsOfURL:self.fileURL
-					     ofType:self.fileType
-					      error:NULL];
+		[self reloadIfModified];
 	});
+}
+
+- (void)reloadIfModified
+{
+	NSDictionary *attributes = [NSFileManager.defaultManager
+		attributesOfItemAtPath:self.fileURL.path
+				 error:NULL];
+	NSDate *modified = attributes.fileModificationDate;
+
+	/*
+	 * Reading the file triggers another notification, as do changes to
+	 * its metadata. Without this check each reload causes the next one,
+	 * which keeps clearing the selection and the scroll position.
+	 *
+	 * The date is missing while another program is between deleting and
+	 * rewriting the file. Keep the old text until it is back.
+	 */
+	if (!modified || [modified isEqualToDate:self.fileModificationDate])
+		return;
+	[self revertToContentsOfURL:self.fileURL
+			     ofType:self.fileType
+			      error:NULL];
 }
 
 @end

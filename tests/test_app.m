@@ -117,6 +117,27 @@ static void test_rendering(WKWebView *view)
 	      @"!document.documentElement.dataset.ran");
 }
 
+/* A reload replaces the page content, which drops selection and scrolling. */
+static void test_idle(WKWebView *view)
+{
+	NSDate *end;
+
+	check(view, @"select text",
+	      @"(getSelection().selectAllChildren(document.querySelector('h1')),"
+	       " getSelection().toString().length > 0)");
+	check(view, @"scroll code sideways",
+	      @"(document.querySelector('pre').scrollLeft = 50, "
+	       "document.querySelector('pre').scrollLeft === 50)");
+	end = [NSDate dateWithTimeIntervalSinceNow:3];
+	wait_until(^{
+		return (BOOL)(end.timeIntervalSinceNow < 0);
+	});
+	check(view, @"selection stays while the file is unchanged",
+	      @"getSelection().toString().length > 0");
+	check(view, @"code stays scrolled while the file is unchanged",
+	      @"document.querySelector('pre').scrollLeft === 50");
+}
+
 static void test_reload(WKWebView *view, NSURL *url)
 {
 	NSFileManager *files = NSFileManager.defaultManager;
@@ -208,7 +229,11 @@ static void run_tests(void)
 	static NSString *const sample =
 		@"# 中文 Title_a-b!\n\n# 中文 Title_a-b!\n\n"
 		 "> [!WARNING]\n> Careful\n\n> [!NOTE] same line\n\n"
-		 "- [x] a\n- [ ] b\n\n```c\nint x;\n```\n\n```\nint x;\n```\n\n"
+		 "- [x] a\n- [ ] b\n\n```c\nint x; /* "
+		 "wide wide wide wide wide wide wide wide wide wide wide wide "
+		 "wide wide wide wide wide wide wide wide wide wide wide wide "
+		 "wide wide wide wide wide wide wide wide wide wide wide wide "
+		 "*/\n```\n\n```\nint x;\n```\n\n"
 		 "<img id=near src=\"a%20b.png\" "
 		 "onload=\"document.documentElement.dataset.ran=1\">\n"
 		 "<img id=up src=\"../up.png\">\n\n";
@@ -246,6 +271,9 @@ static void run_tests(void)
 	view = open_document(first);
 	test_rendering(view);
 	test_reload(view, first);
+	/* A reload loop only starts after a first real change. */
+	write_text(sample, first, NO);
+	test_idle(view);
 	view = open_document(second);
 	test_links(view, other);
 	test_settings(view);

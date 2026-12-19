@@ -9,7 +9,8 @@ WKWebView, with the parser in C.
 - `make test`: parser test, then an end-to-end test in a real web view
 - `make format`: run clang-format on `src` and `tests`
 - `make install`: copy the app to `/Applications` (`INSTALL_DIR` to change)
-- `make dist`: universal release zip, `build/Leafing.zip`
+- `make dist`: universal release disk image, `build/Leafing-<version>.dmg`. The
+  version comes from `resources/Info.plist`.
 - `./scripts/update-markdown-css.sh`: refresh `resources/github-markdown.css`
   from github.com. Maintainers only; needs Node 18+ and network access. Review
   the diff before committing.

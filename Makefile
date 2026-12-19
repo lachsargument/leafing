@@ -7,7 +7,11 @@ CFLAGS ?= -O2 -g
 SIGN_IDENTITY ?= -
 INSTALL_DIR ?= /Applications
 
+VERSION := $(shell plutil -extract CFBundleShortVersionString raw \
+	resources/Info.plist)
 APP := $(BUILD)/Leafing.app
+DMG := $(BUILD)/Leafing-$(VERSION).dmg
+DMG_ROOT := $(BUILD)/dmg
 TEST_APP := $(BUILD)/test/app-test
 CMARK := vendor/cmark-gfm
 
@@ -23,7 +27,7 @@ APP_OBJ := $(APP_SRC:%=$(BUILD)/obj/%.o)
 CMARK_OBJ := $(CMARK_SRC:%=$(BUILD)/obj/%.o)
 TEST_OBJ := $(BUILD)/obj/tests/test_markdown.c.o $(BUILD)/obj/tests/test_app.m.o
 RESOURCES := $(filter-out resources/Info.plist,$(wildcard resources/*)) \
-	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.md
+	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.txt
 
 .PHONY: all test install dist format clean
 all: $(APP)
@@ -78,9 +82,17 @@ install: $(APP)
 	rm -rf "$(INSTALL_DIR)/Leafing.app"
 	cp -R $(APP) "$(INSTALL_DIR)/"
 
+# The app moves into the disk image folder, which is then deleted, so that no
+# second Leafing.app stays behind for Finder to offer.
 dist:
 	$(MAKE) BUILD=$(BUILD)/universal ARCHS="arm64 x86_64"
-	ditto -c -k --keepParent $(BUILD)/universal/Leafing.app $(BUILD)/Leafing.zip
+	rm -rf $(DMG_ROOT)
+	mkdir -p $(DMG_ROOT)
+	mv $(BUILD)/universal/Leafing.app $(DMG_ROOT)/
+	ln -s /Applications $(DMG_ROOT)/Applications
+	hdiutil create -volname Leafing -srcfolder $(DMG_ROOT) -ov -format UDZO \
+		$(DMG)
+	rm -rf $(DMG_ROOT)
 
 format:
 	xcrun clang-format -i src/*.[chm] tests/*.[cm]
