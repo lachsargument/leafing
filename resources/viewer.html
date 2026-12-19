@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <!--
+      Documents are untrusted. The app already turns off page scripts; this
+      also blocks frames, plugins, forms and remote stylesheets in raw HTML.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src * data: file:; media-src * file:; style-src file: 'unsafe-inline'; base-uri file:; form-action 'none'">
+    <link rel="stylesheet" href="github-markdown.css">
+    <link rel="stylesheet" href="viewer.css">
+    <!-- viewer.js points this at the open document. -->
+    <base>
+  </head>
+  <!--
+    The class sits on body because only the background of body spreads to the
+    whole window. On an inner element, short documents would end in white.
+  -->
+  <body class="markdown-body"></body>
+</html>

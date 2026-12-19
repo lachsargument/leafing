@@ -60,6 +60,8 @@ const absent = [
   '.markdown-alert-note',
   '.pl-k',
   '.footnotes',
+  // viewer.js overrides this one to change the code font.
+  'var(--fontStack-monospace',
   'prefers-color-scheme: dark',
   'prefers-color-scheme: light',
 ].filter(s => !css.includes(s));

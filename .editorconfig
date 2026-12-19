@@ -6,10 +6,17 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{css,js}]
+[*.{css,html,js}]
 indent_style = space
 indent_size = 2
 
-[*.sh]
+[{*.{c,h,m,plist,sh},Makefile}]
 indent_style = tab
 indent_size = 8
+
+# Kept exactly as published upstream.
+[vendor/**]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = unset
+insert_final_newline = unset
