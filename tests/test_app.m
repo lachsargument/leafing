@@ -295,6 +295,17 @@ static void test_shortcuts(void)
 	       [menu_item(@"File Tree").keyEquivalent isEqual:@"t"]);
 }
 
+/* AppKit adds this menu while launching, so a second one is easy to miss. */
+static void test_open_recent(void)
+{
+	int count = 0;
+
+	for (NSMenuItem *menu in NSApp.mainMenu.itemArray)
+		for (NSMenuItem *item in menu.submenu.itemArray)
+			count += [item.title isEqual:@"Open Recent"];
+	expect("one Open Recent menu", count == 1);
+}
+
 static NSEvent *key_down(NSEventModifierFlags flags, unsigned short code)
 {
 	return [NSEvent keyEventWithType:NSEventTypeKeyDown
@@ -776,6 +787,7 @@ static void run_tests(void)
 	test_copy_button(view);
 	test_edit_menu();
 	test_shortcuts();
+	test_open_recent();
 	test_custom_shortcuts();
 	test_find(view);
 	first_view = view;

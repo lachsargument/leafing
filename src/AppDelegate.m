@@ -41,7 +41,7 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 
 - (void)buildMenu
 {
-	NSMenu *menu, *recent;
+	NSMenu *menu;
 
 	NSApp.mainMenu = [NSMenu new];
 
@@ -74,13 +74,7 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 	[menu addItemWithTitle:@"Open…"
 			action:@selector(openDocument:)
 		 keyEquivalent:@"o"];
-	/* AppKit fills the menu that holds a clearRecentDocuments: item. */
-	recent = [[NSMenu alloc] initWithTitle:@"Open Recent"];
-	[recent addItemWithTitle:@"Clear Menu"
-			  action:@selector(clearRecentDocuments:)
-		   keyEquivalent:@""];
-	[menu addItemWithTitle:recent.title action:NULL keyEquivalent:@""]
-		.submenu = recent;
+	/* AppKit adds its own Open Recent here, even if there is one already. */
 	add_separator(menu);
 	[menu addItemWithTitle:@"Close"
 			action:@selector(performClose:)
