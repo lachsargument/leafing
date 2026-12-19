@@ -1,0 +1,32 @@
+# Build the disk image for a published release and attach it.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    # Pinned, because the SDK version decides how AppKit draws the app.
+    runs-on: macos-26
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the app version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw resources/Info.plist)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag is $TAG but resources/Info.plist says $version"
+            exit 1
+          fi
+
+      - run: make dist
+
+      - run: gh release upload "$TAG" "build/Leafing-${TAG#v}.dmg"
+        env:
+          GH_TOKEN: ${{ github.token }}

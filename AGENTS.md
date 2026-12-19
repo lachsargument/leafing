@@ -15,6 +15,13 @@ WKWebView, with the parser in C.
   from github.com. Maintainers only; needs Node 18+ and network access. Review
   the diff before committing.
 
+## Releasing
+
+1. In `resources/Info.plist`, set `CFBundleShortVersionString` and add one to
+   `CFBundleVersion`. Commit and push.
+2. Publish a GitHub release with the tag `v<version>`. The workflow in
+   `.github/workflows/release.yml` then builds the disk image and attaches it.
+
 ## Constraints
 
 - Users build the app themselves, so it must build offline with only the
