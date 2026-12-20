@@ -80,7 +80,7 @@
           "opacity-specializations": [
             {
               "appearance": "dark",
-              "value": 0.25
+              "value": 0.15
             }
           ]
         },
@@ -111,7 +111,15 @@
         {
           "name": "Green at the rim",
           "image-name": "ring-tint.png",
-          "glass": false
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.13000,0.28000,0.21000,1.00000"
+              }
+            }
+          ]
         },
         {
           "name": "Panel in the ring",
