@@ -169,6 +169,9 @@ for s in 16 32 128 256; do
 		"$SET/icon_${s}x${s}@2x.png"
 done
 iconutil -c icns -o ../resources/Leafing.icns "$SET"
+# The README shows this version, because its shadow keeps the white border visible
+# on a white page.
+cp "$SET/icon_128x128@2x.png" readme.png
 
 # Compile the icon here and commit the result, because actool comes with Xcode
 # and the app has to build with only the Command Line Tools.
