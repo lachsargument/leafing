@@ -1,20 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Icon for macOS 15 and earlier. build.sh adds legacy-art.png, which is
-       Leafing.icon as rendered by Icon Composer, so both icons share the same
-       glass. Only its panel is used, because the corners of the two systems
-       differ. -->
+       Leafing.icon as rendered by Icon Composer. Its own corners are rounder,
+       but both are white, so only the corners drawn here are visible. The body
+       is the one of the icons from Apple: 824 wide with smooth corners of
+       radius 185.4. -->
   <defs>
     <filter id="body-shadow" x="-10%" y="-10%" width="120%" height="120%">
       <feDropShadow dx="0" dy="10" stdDeviation="10" flood-opacity="0.3"/>
     </filter>
-    <!-- slightly smaller than the panel, so that its edge leaves no seam -->
-    <clipPath id="panel">
-      <path transform="translate(3 3) scale(0.99414)" d="M371.2 67.0L371.2 67.0C283.6 67.0 239.8 67.0 192.7 81.9C141.2 100.6 100.6 141.2 81.9 192.7C67.0 239.8 67.0 283.6 67.0 371.2L67.0 652.8C67.0 740.4 67.0 784.2 81.9 831.3C100.6 882.8 141.2 923.4 192.7 942.1C239.8 957.0 283.6 957.0 371.2 957.0L652.8 957.0C740.4 957.0 784.2 957.0 831.3 942.1C882.8 923.4 923.4 882.8 942.1 831.3C957.0 784.2 957.0 740.4 957.0 652.8L957.0 371.2C957.0 283.6 957.0 239.8 942.1 192.7C923.4 141.2 882.8 100.6 831.3 81.9C784.2 67.0 740.4 67.0 652.8 67.0Z"/>
-    </clipPath>
   </defs>
-  <path d="M100 724V300C100 185 170 100 300 100H724C854 100 924 185 924 300V724C924 839 854 924 724 924H300C170 924 100 839 100 724Z" fill="#FFF" filter="url(#body-shadow)"/>
-  <rect x="154" y="154" width="716" height="716" rx="132" fill="#C8E6D5"/>
-  <g transform="translate(100 100) scale(0.8046875)">
-    <image href="legacy-art.png" width="1024" height="1024" clip-path="url(#panel)"/>
-  </g>
+  <path d="M383.4 100.0C301.8 100.0 261.0 100.0 217.1 113.9C169.1 131.3 131.3 169.1 113.9 217.1C100.0 261.0 100.0 301.8 100.0 383.4L100.0 640.6C100.0 722.2 100.0 763.0 113.9 806.9C131.3 854.9 169.1 892.7 217.1 910.1C261.0 924.0 301.8 924.0 383.4 924.0L640.6 924.0C722.2 924.0 763.0 924.0 806.9 910.1C854.9 892.7 892.7 854.9 910.1 806.9C924.0 763.0 924.0 722.2 924.0 640.6L924.0 383.4C924.0 301.8 924.0 261.0 910.1 217.1C892.7 169.1 854.9 131.3 806.9 113.9C763.0 100.0 722.2 100.0 640.6 100.0Z" fill="#FFF" filter="url(#body-shadow)"/>
+  <image href="legacy-art.png" x="100" y="100" width="824" height="824"/>
 </svg>

@@ -109,8 +109,26 @@
       "name": "Panel",
       "layers": [
         {
+          "name": "Green at the rim",
+          "image-name": "ring-tint.png",
+          "glass": false
+        },
+        {
+          "name": "Panel in the ring",
+          "image-name": "ring-panel.png",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.10000,0.19000,0.15000,1.00000"
+              }
+            }
+          ]
+        },
+        {
           "name": "Panel",
-          "image-name": "panel.svg",
+          "image-name": "panel.png",
           "glass": false,
           "fill-specializations": [
             {

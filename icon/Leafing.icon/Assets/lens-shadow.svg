@@ -1,14 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Drawn by hand because the system shadow of a nearly clear ring is too
-       faint to separate the lens from the leaf at small sizes. It ends near the
-       edge of the panel, where the icon for macOS 15 and earlier cuts it off. -->
   <defs>
-    <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cx="690" cy="701" r="264">
-      <stop offset="0.82" stop-color="#153528" stop-opacity="0.4"/>
-      <stop offset="0.89" stop-color="#153528" stop-opacity="0.23"/>
-      <stop offset="0.95" stop-color="#153528" stop-opacity="0.08"/>
+    <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cx="698" cy="712" r="296">
+      <stop offset="0.82" stop-color="#153528" stop-opacity="0.36"/>
+      <stop offset="0.89" stop-color="#153528" stop-opacity="0.2"/>
+      <stop offset="0.95" stop-color="#153528" stop-opacity="0.07"/>
       <stop offset="1" stop-color="#153528" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <path d="M426 701a264 264 0 1 0 528 0a264 264 0 1 0 -528 0ZM456 687a234 234 0 1 0 468 0a234 234 0 1 0 -468 0Z" fill="url(#shadow)" fill-rule="evenodd"/>
+  <path d="M402 712a296 296 0 1 0 592 0a296 296 0 1 0 -592 0ZM432 698a266 266 0 1 0 532 0a266 266 0 1 0 -532 0Z" fill="url(#shadow)" fill-rule="evenodd"/>
 </svg>

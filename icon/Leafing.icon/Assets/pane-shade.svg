@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="690" cy="687" r="236">
-      <stop offset=".7711" stop-color="#0F3A2A" stop-opacity="0"/>
-      <stop offset=".8432" stop-color="#0F3A2A" stop-opacity="0.13"/>
-      <stop offset=".9152" stop-color="#0F3A2A" stop-opacity="0.22"/>
-      <stop offset=".9788" stop-color="#0F3A2A" stop-opacity="0.18"/>
+    <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="698" cy="698" r="268">
+      <stop offset=".7462" stop-color="#10201A" stop-opacity="0"/>
+      <stop offset=".8246" stop-color="#10201A" stop-opacity="0.13"/>
+      <stop offset=".9029" stop-color="#10201A" stop-opacity="0.22"/>
+      <stop offset=".9813" stop-color="#10201A" stop-opacity="0.18"/>
     </radialGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF" stop-opacity="0.75"/>
-      <stop offset="0.45" stop-color="#FFF" stop-opacity="0.35"/>
+      <stop offset="0" stop-color="#FFF" stop-opacity="0.5"/>
+      <stop offset="0.45" stop-color="#FFF" stop-opacity="0.12"/>
       <stop offset="1" stop-color="#FFF"/>
     </linearGradient>
   </defs>
-  <path d="M454 687a236 236 0 1 0 472 0a236 236 0 1 0 -472 0ZM521 687a169 169 0 1 0 338 0a169 169 0 1 0 -338 0Z" fill="url(#shade)" fill-rule="evenodd"/>
+  <path d="M430 698a268 268 0 1 0 536 0a268 268 0 1 0 -536 0ZM514 698a184 184 0 1 0 368 0a184 184 0 1 0 -368 0Z" fill="url(#shade)" fill-rule="evenodd"/>
   <g fill="none">
-    <circle cx="690" cy="687" r="235" stroke="#0F3A2A" stroke-opacity="0.4" stroke-width="2"/>
-    <circle cx="690" cy="687" r="232" stroke="url(#rim)" stroke-width="3.5"/>
+    <circle cx="698" cy="698" r="267" stroke="#0F3A2A" stroke-opacity="0.28" stroke-width="2"/>
+    <circle cx="698" cy="698" r="264" stroke="url(#rim)" stroke-width="3.5"/>
   </g>
 </svg>
