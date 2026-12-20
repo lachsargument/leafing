@@ -97,7 +97,7 @@ dist:
 	rm -rf $(DMG_ROOT)
 
 format:
-	xcrun clang-format -i src/*.[chm] tests/*.[cm]
+	xcrun clang-format -i src/*.[chm] tests/*.[cm] icon/*.m
 
 clean:
 	rm -rf $(BUILD)

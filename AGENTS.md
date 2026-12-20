@@ -7,7 +7,7 @@ WKWebView, with the parser in C.
 
 - `make`: build `build/Leafing.app`
 - `make test`: parser test, then an end-to-end test in a real web view
-- `make format`: run clang-format on `src` and `tests`
+- `make format`: run clang-format on `src`, `tests` and `icon`
 - `make install`: copy the app to `/Applications` (`INSTALL_DIR` to change)
 - `make dist`: universal release disk image, `build/Leafing-<version>.dmg`. The
   version comes from `resources/Info.plist`.
@@ -38,6 +38,10 @@ WKWebView, with the parser in C.
   `icon/build.sh` and committed, because compiling an icon needs Xcode.
   Glass and colors are set in `icon/Leafing.icon` with Icon Composer; the
   script keeps those settings and only replaces the images.
+- macOS 26 and later show the layered icon in `Assets.car`, and earlier systems
+  show `Leafing.icns`. That works only because `icon/strip-bitmaps.m` removes
+  the bitmaps that actool adds to `Assets.car`; earlier systems would prefer
+  them. Apple does not support separate icons.
 - Never edit `resources/github-markdown.css` by hand. Overrides go in
   `resources/viewer.css` so that a refresh cannot drop them.
 - Do not use dashes as separators in UI text.

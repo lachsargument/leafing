@@ -155,6 +155,14 @@ sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc" \
 	"$TMP/art.png" --out "$TMP/art.png" >/dev/null
 magick "$TMP/art.png" -resize 50% -depth 8 "$TMP/legacy-art.png"
 
+# The README shows the icon of macOS 26. Icon Composer exports it without a
+# shadow, and then the white border is invisible on a white page.
+magick "$TMP/art.png" -resize 206x206 \
+	-background none -gravity center -extent 256x256 \
+	\( +clone -channel RGB -evaluate set 0 -channel A -evaluate multiply 0.3 \
+		-blur 0x2.5 +channel -roll +0+3 \) \
+	+swap -composite -strip -depth 8 PNG32:readme.png
+
 # pack the icon for macOS 15 and earlier
 SET=$TMP/Leafing.iconset
 mkdir "$SET"
@@ -169,9 +177,6 @@ for s in 16 32 128 256; do
 		"$SET/icon_${s}x${s}@2x.png"
 done
 iconutil -c icns -o ../resources/Leafing.icns "$SET"
-# The README shows this version, because its shadow keeps the white border visible
-# on a white page.
-cp "$SET/icon_128x128@2x.png" readme.png
 
 # Compile the icon here and commit the result, because actool comes with Xcode
 # and the app has to build with only the Command Line Tools.
@@ -180,4 +185,7 @@ xcrun actool Leafing.icon --compile "$TMP/compiled" --app-icon Leafing \
 	--platform macosx --target-device mac --minimum-deployment-target 12.0 \
 	--output-partial-info-plist "$TMP/icon.plist" >/dev/null 2>"$TMP/actool.log" ||
 	{ cat "$TMP/actool.log" >&2; exit 1; }
+clang -fobjc-arc -Wall -framework Foundation \
+	-o "$TMP/strip-bitmaps" strip-bitmaps.m
+"$TMP/strip-bitmaps" "$TMP/compiled/Assets.car"
 cp "$TMP/compiled/Assets.car" ../resources/

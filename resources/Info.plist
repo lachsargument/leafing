@@ -32,8 +32,8 @@
 	<key>CFBundleExecutable</key>
 	<string>Leafing</string>
 	<!--
-	  macOS looks up the name in Assets.car. The file, Leafing.icns, is for
-	  tools that cannot read Assets.car.
+	  macOS 26 and later draw the layered icon of this name in Assets.car.
+	  Earlier systems find no bitmaps there and use the file, Leafing.icns.
 	-->
 	<key>CFBundleIconFile</key>
 	<string>Leafing</string>
