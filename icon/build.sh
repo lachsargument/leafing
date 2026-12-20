@@ -14,9 +14,10 @@ ASSETS=Leafing.icon/Assets
 # white border of the icon.
 CX=690 CY=687 R2=236 WIDTH=67
 R1=$((R2 - WIDTH)) R0=$((R1 - WIDTH))
-# The ring is a flat pane. Only a strip this wide at its outer edge is rounded
-# and bends the picture, because a fully rounded ring looks like a doughnut.
-EDGE=12 BEND=36
+# The ring is flat inside and curves down over this width to its outer edge, where
+# it bends the picture inward by up to BEND. The ring of Preview in macOS 27 bends
+# several times as much, but that breaks the leaf into loose pieces.
+EDGE=40 BEND=30
 # magnification of the center
 ZOOM=1.6
 # The point of the spray seen at the lens center. It is left of the lens, as
@@ -31,10 +32,10 @@ circle() {
 	echo "M$((CX - $1)) ${CY}a$1 $1 0 1 0 $((2 * $1)) 0a$1 $1 0 1 0 -$((2 * $1)) 0Z"
 }
 
-# stop RADIUS OPACITY: print a gradient stop at a distance from the lens center
+# stop RADIUS COLOR OPACITY: print a gradient stop at a distance from the center
 stop() {
 	echo "<stop offset=\"$(echo "scale=4; $1 / $R2" | bc)\"" \
-		"stop-color=\"#153528\" stop-opacity=\"$2\"/>"
+		"stop-color=\"$2\" stop-opacity=\"$3\"/>"
 }
 
 SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">'
@@ -92,18 +93,45 @@ rsvg-convert "$TMP/frame.svg" -o "$ASSETS/frame.png"
 # The glass is one whole pane, not a ring, because the system rounds every edge
 # of a glass shape and the inner edge is meant to stay flat.
 echo "$SVG<path d=\"$(circle $R2)\" fill=\"#FFF\"/></svg>" >"$ASSETS/pane.svg"
-# An even tint keeps the pane flat, and only the rounded edge gets darker.
+# Light and shade give the ring its volume: bright next to the frame, darker
+# farther out, and a thin bright line inside a thin dark one at the edge.
 cat >"$ASSETS/pane-shade.svg" <<EOF
 $SVG
   <defs>
     <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="$CX" cy="$CY" r="$R2">
-      $(stop $((R2 - EDGE)) 0.08)
-      $(stop $R2 0.45)
+      $(stop $((R1 + 13)) "#0F3A2A" 0)
+      $(stop $((R1 + 30)) "#0F3A2A" 0.13)
+      $(stop $((R1 + 47)) "#0F3A2A" 0.22)
+      $(stop $((R2 - 5)) "#0F3A2A" 0.18)
     </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#FFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFF"/>
+    </linearGradient>
   </defs>
   <path d="$RING" fill="url(#shade)" fill-rule="evenodd"/>
+  <g fill="none">
+    <circle cx="$CX" cy="$CY" r="$((R2 - 1))" stroke="#0F3A2A" stroke-opacity="0.4" stroke-width="2"/>
+    <circle cx="$CX" cy="$CY" r="$((R2 - 4))" stroke="url(#rim)" stroke-width="3.5"/>
+  </g>
 </svg>
 EOF
+# The light goes below the leaf, which would look faded under it. It is a bitmap
+# because Icon Composer makes an SVG that is all white opaque in dark mode.
+cat >"$TMP/pane-glow.svg" <<EOF
+$SVG
+  <defs>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="$((CX - 5))" cy="$((CY + 8))" r="$R2">
+      $(stop $R1 "#FFF" 0.7)
+      $(stop $((R1 + 17)) "#FFF" 0.45)
+      $(stop $((R1 + 44)) "#FFF" 0)
+    </radialGradient>
+  </defs>
+  <path d="$RING" fill="url(#glow)" fill-rule="evenodd"/>
+</svg>
+EOF
+rsvg-convert "$TMP/pane-glow.svg" -o "$ASSETS/pane-glow.png"
 
 # Place the spray upright, at twice the size so that the magnified part stays
 # sharp.
@@ -113,8 +141,8 @@ magick "cypress-leaf.png" -virtual-pixel none \
 	-depth 8 PNG32:"$TMP/leaf.png"
 
 # Refract the part below the lens. The center is enlarged evenly, as a flat
-# hand lens does. The ring leaves it as it is, except at the rounded edge, which
-# folds the picture back toward the center.
+# hand lens does. The ring leaves it as it is, except at the curved edge, which
+# draws the picture outward and folds it back at the very end.
 magick "$TMP/leaf.png" \
 	-crop "$((4 * R2))x$((4 * R2))+$((2 * (CX - R2)))+$((2 * (CY - R2)))" \
 	+repage "$TMP/leaf.png" -channel RGBA -fx "
@@ -155,12 +183,14 @@ sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc" \
 	"$TMP/art.png" --out "$TMP/art.png" >/dev/null
 magick "$TMP/art.png" -resize 50% -depth 8 "$TMP/legacy-art.png"
 
-# The README shows the icon of macOS 26. Icon Composer exports it without a
-# shadow, and then the white border is invisible on a white page.
+# The README shows the icon of macOS 26. Icon Composer exports it without the
+# shadow that the system adds, and then the white border is invisible on a white
+# page. This shadow is measured from the icons that Apple's tools draw. It is
+# softer than the one for macOS 15 in legacy.svg and also shows at the top.
 magick "$TMP/art.png" -resize 206x206 \
 	-background none -gravity center -extent 256x256 \
-	\( +clone -channel RGB -evaluate set 0 -channel A -evaluate multiply 0.3 \
-		-blur 0x2.5 +channel -roll +0+3 \) \
+	\( +clone -channel RGB -evaluate set 0 -channel A -evaluate multiply 0.25 \
+		-blur 0x3.8 +channel -roll +0+2 \) \
 	+swap -composite -strip -depth 8 PNG32:readme.png
 
 # pack the icon for macOS 15 and earlier

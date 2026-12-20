@@ -47,7 +47,7 @@
           "name": "Pane",
           "image-name": "pane.svg",
           "glass": true,
-          "opacity": 0.18
+          "opacity": 0.08
         }
       ],
       "shadow": {
@@ -72,6 +72,17 @@
           "name": "Leaf in the ring",
           "image-name": "ring-leaf.png",
           "glass": false
+        },
+        {
+          "name": "Pane glow",
+          "image-name": "pane-glow.png",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "appearance": "dark",
+              "value": 0.25
+            }
+          ]
         },
         {
           "name": "Lens shadow",
