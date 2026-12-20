@@ -4,37 +4,58 @@
 
 <h1 align="center">Leafing</h1>
 
-<p align="center">A read-only viewer for GitHub Flavored Markdown on macOS. It does not edit.</p>
+<p align="center">A native, read-only GitHub Flavored Markdown viewer for macOS.</p>
+<p align="center">Built with AppKit, WKWebView, and cmark-gfm.</p>
 
-## Not supported
+## Features
+
+- Renders GitHub Flavored Markdown.
+- Matches GitHub's stylesheet.
+- Highlights fenced code blocks.
+- Reloads modified files automatically.
+- Includes Find bar (`⌘F`), floating Window List (`⌘L`), and File Tree (`⌘T`)
+
+### Not supported yet
 
 - Math
 - Mermaid diagrams
-- emoji shortcodes such as `:tada:`
+- Emoji shortcodes such as `:tada:`
+
+### Security
+
+- Page JavaScript is disabled.
+- Blocks frames, plugins, forms and remote stylesheets in raw HTML.
+- Remote images and media still load.
+- Reveals non-Markdown local file links in Finder (instead of opening them).
 
 ## Install
 
-Download from [GitHub Releases](https://github.com/lachsargument/leafing/releases/latest).
+You need:
+
+- macOS 12 or later
+
+Download universal binary from [GitHub Release](https://github.com/lachsargument/leafing/releases/latest).
 
 Open the `.dmg` file and drag *Leafing.app* to *Applications*.
 
 Release builds are not notarized by Apple, so macOS blocks them the first time.
-Either build from source, which avoids this, or allow the app once:
+Either [build from source](#build), which avoids this, or allow the app once:
 
 1. Open *Leafing.app* and dismiss the warning.
 2. Go to *System Settings* > *Privacy & Security* and click *"Open Anyway"*.
 
-This command does the same:
+Or run this command in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Leafing.app
 ```
 
 To open Markdown files with Leafing by default:
-1. Right click a markdown file in Finder
-2. Choose *Get Info*
-3. Pick *Leafing.app* under *"Open with"*
-4. Click *"Change All…"*
+
+1. Right-click a markdown file in Finder.
+2. Choose *Get Info*.
+3. Pick *Leafing.app* under *"Open with"*.
+4. Click *"Change All…"*.
 
 ## Build
 
@@ -43,7 +64,7 @@ You need:
 - macOS 12 or later
 - Command Line Tools for Xcode
 
-You don't need the Xcode app or Internet connection.
+You don't need the Xcode app or an internet connection.
 
 ```sh
 xcode-select --install   # if you do not have the Command Line Tools
