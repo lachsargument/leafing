@@ -1,0 +1,130 @@
+{
+  "fill": {
+    "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+  },
+  "groups": [
+    {
+      "name": "Center",
+      "layers": [
+        {
+          "name": "Frame",
+          "image-name": "frame.png",
+          "glass": false
+        },
+        {
+          "name": "Magnified leaf",
+          "image-name": "center-leaf.png",
+          "glass": false
+        },
+        {
+          "name": "Center",
+          "image-name": "center.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.10000,0.19000,0.15000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Glass",
+      "layers": [
+        {
+          "name": "Pane",
+          "image-name": "pane.svg",
+          "glass": true,
+          "opacity": 0.18
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.7
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Leaf",
+      "layers": [
+        {
+          "name": "Pane shade",
+          "image-name": "pane-shade.svg",
+          "glass": false
+        },
+        {
+          "name": "Leaf in the ring",
+          "image-name": "ring-leaf.png",
+          "glass": false
+        },
+        {
+          "name": "Lens shadow",
+          "image-name": "lens-shadow.svg",
+          "glass": false
+        },
+        {
+          "name": "Leaf",
+          "image-name": "leaf.png",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Panel",
+      "layers": [
+        {
+          "name": "Panel",
+          "image-name": "panel.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.10000,0.19000,0.15000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

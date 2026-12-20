@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Drawn by hand because the system shadow of a nearly clear ring is too
+       faint to separate the lens from the leaf at small sizes. -->
+  <defs>
+    <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cx="690" cy="699" r="262">
+      <stop offset="0.8" stop-color="#153528" stop-opacity="0.5"/>
+      <stop offset="0.9" stop-color="#153528" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#153528" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M428 699a262 262 0 1 0 524 0a262 262 0 1 0 -524 0ZM456 687a234 234 0 1 0 468 0a234 234 0 1 0 -468 0Z" fill="url(#shadow)" fill-rule="evenodd"/>
+</svg>
