@@ -51,21 +51,40 @@ Or run this command in Terminal:
 xattr -dr com.apple.quarantine /Applications/Leafing.app
 ```
 
+## Usage
+
+### Open by default
+
 To open Markdown files with Leafing by default:
 
-1. Right-click a markdown file in Finder.
+1. Right-click a Markdown file in Finder.
 2. Choose *Get Info*.
 3. Pick *Leafing.app* under *"Open with"*.
 4. Click *"Change All…"*.
 
+### File access
+
+Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location.
+
+To change your answer later:
+
+1. Go to *System Settings* > *Privacy & Security* > *Files & Folders*.
+2. Turn the locations under *Leafing* on or off.
+
+If you do not want to allow each location separately:
+
+1. Go to *System Settings* > *Privacy & Security* > *Full Disk Access*.
+2. Add *Leafing.app*.
+
 ### Preview in Finder
 
 Open *Leafing.app* once. Then select a Markdown file in Finder and press the space
-bar. The preview uses the fonts and sizes from Leafing's settings. Links to web
-pages do not open from it.
+bar. You will see the preview. Web links cannot be opened in the preview as designed.
 
-If another app still shows the preview, turn that app off in
-*System Settings* > *General* > *Login Items & Extensions* > *Quick Look*.
+If another app still shows the preview:
+
+1. Go to *System Settings* > *General* > *Login Items & Extensions* > *Quick Look*.
+2. Turn that app off.
 
 ## Build
 

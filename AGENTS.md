@@ -48,6 +48,8 @@ WKWebView, with the parser in C.
   notice if macOS refuses to load the extension or if the sandbox blocks
   something. After a change to the Makefile or to `preview/`, also press space on
   a file in Finder.
+- Folder permissions of the app also count for the extension. macOS ties them to
+  the ad hoc signature, so it asks again after every build that changes the app.
 - Never edit `resources/github-markdown.css` by hand. Overrides go in
   `resources/viewer.css` so that a refresh cannot drop them.
 - Do not use dashes as separators in UI text.
