@@ -754,11 +754,15 @@ static void test_preview(NSURL *url)
 	PreviewController *preview = [PreviewController new];
 	NSURL *missing = [url URLByAppendingPathExtension:@"missing"];
 
-	expect("preview of a file", !prepare_preview(preview, url));
+	/* Finder gives a file reference URL, which has no path. */
+	expect("preview of a file",
+	       !prepare_preview(preview, url.fileReferenceURL));
 	/* Not check(), which waits: Quick Look shows the view at this point. */
 	expect("preview is complete when it appears",
 	       is_true((WKWebView *)preview.view,
 		       @"document.querySelector('h1')"));
+	check((WKWebView *)preview.view, @"image next to the previewed file",
+	      @"document.getElementById('near').naturalWidth === 1");
 	expect("preview reports once",
 	       !((MarkdownView *)preview.view).onRender);
 	expect("preview of a missing file",

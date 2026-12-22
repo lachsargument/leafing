@@ -62,23 +62,6 @@ To open Markdown files with Leafing by default:
 3. Pick *Leafing.app* under *"Open with"*.
 4. Click *"Change All…"*.
 
-### File access
-
-Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location.
-
-You can allow or decline. If you decline, the document will be opened without that
-file.
-
-To change your answer later:
-
-1. Go to *System Settings* > *Privacy & Security* > *Files & Folders*.
-2. Turn the locations under *Leafing* on or off.
-
-If you do not want to allow each location separately:
-
-1. Go to *System Settings* > *Privacy & Security* > *Full Disk Access*.
-2. Add *Leafing.app*.
-
 ### Preview in Finder
 
 Open *Leafing.app* once. Then select a Markdown file in Finder and press the space

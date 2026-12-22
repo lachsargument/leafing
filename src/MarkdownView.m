@@ -141,7 +141,11 @@ static WKUserScript *bundled_script(NSString *name)
 	char *html = markdown_to_html(text.bytes, text.length);
 
 	_html = html ? @(html) : @"";
-	_fileURL = fileURL;
+	/*
+	 * Finder previews get a file reference URL. Relative paths need the
+	 * real location, as WebKit cannot resolve them against a file number.
+	 */
+	_fileURL = fileURL.filePathURL;
 	free(html);
 	[self render];
 }
