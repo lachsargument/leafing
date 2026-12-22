@@ -10,7 +10,7 @@
 ## Features
 
 - Renders GitHub Flavored Markdown.
-- Matches GitHub's stylesheet.
+- Uses GitHub's stylesheet.
 - Highlights fenced code blocks.
 - Reloads modified files automatically.
 - Previews Markdown files in Finder when you press the space bar.
@@ -35,7 +35,7 @@ You need:
 
 - macOS 12 or later
 
-Download universal binary from [GitHub Release](https://github.com/lachsargument/leafing/releases/latest).
+Download the universal binary from [GitHub Release](https://github.com/lachsargument/leafing/releases/latest).
 
 Open the `.dmg` file and drag *Leafing.app* to *Applications*.
 
@@ -64,8 +64,10 @@ To open Markdown files with Leafing by default:
 
 ### File access
 
-Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location. You
-can allow or decline.
+Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location.
+
+You can allow or decline. If you decline, the document will be opened without that
+file.
 
 To change your answer later:
 
@@ -80,7 +82,7 @@ If you do not want to allow each location separately:
 ### Preview in Finder
 
 Open *Leafing.app* once. Then select a Markdown file in Finder and press the space
-bar. You will see the preview. Web links cannot be opened in the preview as designed.
+bar. You will see the preview. Web links do not open in the preview.
 
 If another app still shows the preview:
 
