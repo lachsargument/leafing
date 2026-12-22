@@ -33,24 +33,11 @@
 	      ofType:(NSString *)type
 	       error:(NSError **)error
 {
-	NSString *text = [[NSString alloc] initWithData:data
-					       encoding:NSUTF8StringEncoding];
+	NSString *text = markdown_from_data(data, error);
 
 	(void)type;
-	/* Detection can mistake short UTF-8 text, so it is only a fallback. */
 	if (!text)
-		[NSString stringEncodingForData:data
-				encodingOptions:nil
-				convertedString:&text
-			    usedLossyConversion:NULL];
-	if (!text) {
-		if (error)
-			*error = [NSError
-				errorWithDomain:NSCocoaErrorDomain
-					   code:NSFileReadUnknownStringEncodingError
-				       userInfo:nil];
 		return NO;
-	}
 	_markdown = text;
 	[_finder noteClientStringWillChange];
 	[_view showMarkdown:_markdown fileURL:self.fileURL];

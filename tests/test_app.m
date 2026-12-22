@@ -7,7 +7,9 @@
 #include <unistd.h>
 
 #import "AppDelegate.h"
+#import "Preview.h"
 #import "Document.h"
+#import "MarkdownView.h"
 #import "Panels.h"
 #import "Settings.h"
 #import "Shortcut.h"
@@ -731,6 +733,38 @@ static void test_links(WKWebView *view, NSURL *other)
 	      @"document.getElementById('jump')");
 }
 
+static NSError *prepare_preview(PreviewController *preview, NSURL *url)
+{
+	__block NSError *failure;
+	__block BOOL finished = NO;
+
+	[preview preparePreviewOfFileAtURL:url
+			 completionHandler:^(NSError *error) {
+				 failure = error;
+				 finished = YES;
+			 }];
+	expect("preview finishes", wait_until(^{
+		       return finished;
+	       }));
+	return failure;
+}
+
+static void test_preview(NSURL *url)
+{
+	PreviewController *preview = [PreviewController new];
+	NSURL *missing = [url URLByAppendingPathExtension:@"missing"];
+
+	expect("preview of a file", !prepare_preview(preview, url));
+	/* Not check(), which waits: Quick Look shows the view at this point. */
+	expect("preview is complete when it appears",
+	       is_true((WKWebView *)preview.view,
+		       @"document.querySelector('h1')"));
+	expect("preview reports once",
+	       !((MarkdownView *)preview.view).onRender);
+	expect("preview of a missing file",
+	       prepare_preview([PreviewController new], missing) != nil);
+}
+
 static void run_tests(void)
 {
 	static NSString *const pixel =
@@ -798,6 +832,7 @@ static void run_tests(void)
 	test_font_list(view);
 	test_width_setting(view);
 	test_settings(view);
+	test_preview(first);
 
 	[files removeItemAtURL:root error:NULL];
 }

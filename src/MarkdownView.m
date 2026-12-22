@@ -34,6 +34,25 @@
 
 @end
 
+NSString *markdown_from_data(NSData *data, NSError **error)
+{
+	NSString *text = [[NSString alloc] initWithData:data
+					       encoding:NSUTF8StringEncoding];
+
+	/* Detection can mistake short UTF-8 text, so it is only a fallback. */
+	if (!text)
+		[NSString stringEncodingForData:data
+				encodingOptions:nil
+				convertedString:&text
+			    usedLossyConversion:NULL];
+	if (!text && error)
+		*error = [NSError
+			errorWithDomain:NSCocoaErrorDomain
+				   code:NSFileReadUnknownStringEncodingError
+			       userInfo:nil];
+	return text;
+}
+
 @interface MarkdownView () <WKNavigationDelegate>
 @end
 
@@ -135,7 +154,8 @@ static WKUserScript *bundled_script(NSString *name)
 		with:@{
 			@"html": _html,
 			@"base": _fileURL.absoluteString,
-		}];
+		}
+		then:self.onRender];
 }
 
 - (void)applyStyle
@@ -160,6 +180,13 @@ static WKUserScript *bundled_script(NSString *name)
 
 - (void)call:(NSString *)script with:(NSDictionary *)arguments
 {
+	[self call:script with:arguments then:nil];
+}
+
+- (void)call:(NSString *)script
+	with:(NSDictionary *)arguments
+	then:(void (^)(void))done
+{
 	[self callAsyncJavaScript:script
 			arguments:arguments
 			  inFrame:nil
@@ -168,6 +195,8 @@ static WKUserScript *bundled_script(NSString *name)
 			(void)result;
 			if (error)
 				NSLog(@"%@ failed: %@", script, error);
+			if (done)
+				done();
 		}];
 }
 

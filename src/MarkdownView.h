@@ -1,7 +1,13 @@
 #import <WebKit/WebKit.h>
 
+/* Decode the contents of a file. Returns nil if the encoding is unknown. */
+NSString *markdown_from_data(NSData *data, NSError **error);
+
 /* Shows one Markdown document, styled by the user defaults in Settings.h. */
 @interface MarkdownView : WKWebView
+
+/* called each time a document is on the page */
+@property (copy) void (^onRender)(void);
 
 /* Relative links and images resolve against fileURL. */
 - (void)showMarkdown:(NSString *)markdown fileURL:(NSURL *)fileURL;

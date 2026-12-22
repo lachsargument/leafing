@@ -9,7 +9,10 @@ INSTALL_DIR ?= /Applications
 
 VERSION := $(shell plutil -extract CFBundleShortVersionString raw \
 	resources/Info.plist)
+BUILD_NUMBER := $(shell plutil -extract CFBundleVersion raw \
+	resources/Info.plist)
 APP := $(BUILD)/Leafing.app
+PREVIEW := Contents/PlugIns/Preview.appex/Contents
 DMG := $(BUILD)/Leafing-$(VERSION).dmg
 DMG_ROOT := $(BUILD)/dmg
 TEST_APP := $(BUILD)/test/app-test
@@ -28,6 +31,8 @@ CMARK_SRC := $(wildcard $(CMARK)/src/*.c $(CMARK)/extensions/*.c)
 APP_OBJ := $(APP_SRC:%=$(BUILD)/obj/%.o)
 CMARK_OBJ := $(CMARK_SRC:%=$(BUILD)/obj/%.o)
 TEST_OBJ := $(BUILD)/obj/tests/test_markdown.c.o $(BUILD)/obj/tests/test_app.m.o
+PAGE := $(addprefix resources/,viewer.html viewer.js viewer.css \
+	github-markdown.css) vendor/highlight.js/highlight.min.js
 RESOURCES := $(filter-out resources/Info.plist,$(wildcard resources/*)) \
 	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.md
 
@@ -47,13 +52,29 @@ $(BUILD)/obj/%.m.o: %.m Makefile
 	$(CC) -c -std=c11 -fobjc-arc $(WARNINGS) $(CFLAGS) $(TARGET) $(INCLUDES) \
 		$(DEPFLAGS) -o $@ $<
 
-$(APP): $(APP_OBJ) $(CMARK_OBJ) $(RESOURCES) resources/Info.plist
+# The Quick Look extension has the same code as the app, but another entry point.
+# It loads the page from its own bundle, so it gets a copy of those files.
+# It calls nothing in Quartz, but does not start unless that is loaded.
+$(APP): $(APP_OBJ) $(CMARK_OBJ) $(RESOURCES) resources/Info.plist \
+		$(wildcard preview/*)
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
 	cp resources/Info.plist $@/Contents/
 	cp $(RESOURCES) $@/Contents/Resources/
 	$(CC) $(TARGET) $(FRAMEWORKS) -o $@/Contents/MacOS/Leafing \
 		$(APP_OBJ) $(CMARK_OBJ)
+	mkdir -p $@/$(PREVIEW)/MacOS $@/$(PREVIEW)/Resources
+	cp preview/Info.plist $@/$(PREVIEW)/
+	plutil -replace CFBundleShortVersionString -string $(VERSION) \
+		$@/$(PREVIEW)/Info.plist
+	plutil -replace CFBundleVersion -string $(BUILD_NUMBER) \
+		$@/$(PREVIEW)/Info.plist
+	cp $(PAGE) $@/$(PREVIEW)/Resources/
+	$(CC) $(TARGET) $(FRAMEWORKS) -framework Quartz -fapplication-extension \
+		-e _NSExtensionMain -o $@/$(PREVIEW)/MacOS/Preview \
+		$(APP_OBJ) $(CMARK_OBJ)
+	codesign --force --sign "$(SIGN_IDENTITY)" \
+		--entitlements preview/Preview.entitlements $@/$(dir $(PREVIEW))
 	codesign --force --sign "$(SIGN_IDENTITY)" $@
 
 # The app test drives the real classes, so it runs from a copy of the bundle.

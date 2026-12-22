@@ -13,6 +13,7 @@
 - Matches GitHub's stylesheet.
 - Highlights fenced code blocks.
 - Reloads modified files automatically.
+- Previews Markdown files in Finder when you press the space bar.
 - Includes Find bar (`⌘F`), floating Window List (`⌘L`), and File Tree (`⌘T`)
 
 ### Not supported yet
@@ -56,6 +57,15 @@ To open Markdown files with Leafing by default:
 2. Choose *Get Info*.
 3. Pick *Leafing.app* under *"Open with"*.
 4. Click *"Change All…"*.
+
+### Preview in Finder
+
+Open *Leafing.app* once. Then select a Markdown file in Finder and press the space
+bar. The preview uses the fonts and sizes from Leafing's settings. Links to web
+pages do not open from it.
+
+If another app still shows the preview, turn that app off in
+*System Settings* > *General* > *Login Items & Extensions* > *Quick Look*.
 
 ## Build
 

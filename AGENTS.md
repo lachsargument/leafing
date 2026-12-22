@@ -28,7 +28,8 @@ WKWebView, with the parser in C.
 
 - Users build the app themselves, so it must build offline with only the
   Command Line Tools. That rules out nibs, asset catalogs and Xcode projects.
-- No Mac App Store and no notarization. The app is not sandboxed.
+- No Mac App Store and no notarization. The app is not sandboxed. The Quick Look
+  extension is, because macOS does not load it otherwise.
 - Documents are untrusted. Page scripts stay off; `viewer.js` runs in an
   isolated content world.
 
@@ -42,6 +43,11 @@ WKWebView, with the parser in C.
   show `Leafing.icns`. That works only because `icon/strip-bitmaps.m` removes
   the bitmaps that actool adds to `Assets.car`; earlier systems would prefer
   them. Apple does not support separate icons.
+- `preview/` holds the settings of the Quick Look extension. Its code is
+  `src/Preview.m`. `make test` runs that class inside the test app, so it does not
+  notice if macOS refuses to load the extension or if the sandbox blocks
+  something. After a change to the Makefile or to `preview/`, also press space on
+  a file in Finder.
 - Never edit `resources/github-markdown.css` by hand. Overrides go in
   `resources/viewer.css` so that a refresh cannot drop them.
 - Do not use dashes as separators in UI text.
