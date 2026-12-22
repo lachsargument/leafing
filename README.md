@@ -64,7 +64,8 @@ To open Markdown files with Leafing by default:
 
 ### File access
 
-Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location.
+Leafing does not ask for access to all your files. When a document needs another file, such as an image, macOS may ask whether Leafing can access that file's location. You
+can allow or decline.
 
 To change your answer later:
 
