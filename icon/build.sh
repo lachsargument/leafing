@@ -117,6 +117,42 @@ $SVG
 EOF
 rsvg-convert "$TMP/frame.svg" -o "$ASSETS/frame.png"
 
+# The center is glass too: a thin bright line along the frame, brightest at the
+# upper left, with a faint shade inside it. It is drawn because the highlight of
+# the system is too wide and too jagged on such a small circle.
+cat >"$TMP/center-rim.svg" <<EOF
+$SVG
+  <defs>
+    <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="$CX" cy="$CY" r="$R2">
+      $(stop $((R0 - 34)) "#2F7D5A" 0)
+      $(stop $((R0 - 20)) "#2F7D5A" 0.14)
+      $(stop $((R0 - 10)) "#2F7D5A" 0.26)
+      $(stop $R0 "#2F7D5A" 0.21)
+    </radialGradient>
+    <radialGradient id="light" gradientUnits="userSpaceOnUse" cx="$CX" cy="$CY" r="$R2">
+      $(stop $((R0 - 12)) "#FFF" 0)
+      $(stop $((R0 - 7)) "#FFF" 0.19)
+      $(stop $((R0 - 4)) "#FFF" 0.48)
+      $(stop $((R0 - 1)) "#FFF" 0.95)
+    </radialGradient>
+    <linearGradient id="shade-fade" x1="0.3" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#FFF"/>
+      <stop offset="0.9" stop-color="#FFF" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="light-fade" x1="0.25" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#FFF"/>
+      <stop offset="0.5" stop-color="#FFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFF" stop-opacity="0.8"/>
+    </linearGradient>
+    <mask id="shade-mask"><path d="$(circle $R0)" fill="url(#shade-fade)"/></mask>
+    <mask id="light-mask"><path d="$(circle $R0)" fill="url(#light-fade)"/></mask>
+  </defs>
+  <path d="$(circle $R0)" fill="url(#shade)" mask="url(#shade-mask)"/>
+  <path d="$(circle $R0)" fill="url(#light)" mask="url(#light-mask)"/>
+</svg>
+EOF
+rsvg-convert "$TMP/center-rim.svg" -o "$ASSETS/center-rim.png"
+
 # The glass is one whole pane, not a ring, because the system rounds every edge
 # of a glass shape and the inner edge is meant to stay flat.
 echo "$SVG<path d=\"$(circle $R2)\" fill=\"#FFF\"/></svg>" >"$ASSETS/pane.svg"
@@ -190,8 +226,8 @@ disk() {
 		-compose "$1" -composite -strip -depth 8 PNG32:"$4"
 }
 
-# Draw the panel and the leaf on it, at twice the size so that the magnified part
-# stays sharp.
+# Draw the panel and the leaf on it, at twice the size so that the bent parts in
+# the glass stay sharp.
 draw_panel $CORNER "$TMP/panel.png"
 magick "cypress-leaf.png" -virtual-pixel none \
 	-define distort:viewport=2048x2048+0+0 -distort SRT \
@@ -213,23 +249,30 @@ for layer in panel leaf; do
 	disk DstOut $R2 "$TMP/half.png" "$ASSETS/$layer.png"
 done
 
-# refract EDGE BEND IN OUT: look at a picture through the lens. The center is
-# enlarged evenly, as a flat hand lens does. The ring is flat inside and curves
-# down over EDGE to its outer edge, where it shows the picture from up to BEND
-# farther in.
+# The center enlarges the leaf evenly, as a flat hand lens does. That is about
+# twice the size of the photo, so the leaf is drawn straight from it, in one step,
+# and sharpened. Loose pieces are not left out here; look for them after moving
+# the leaf.
+magick "cypress-leaf.png" -virtual-pixel none -filter Lanczos \
+	-define distort:viewport=1024x1024+0+0 -distort SRT \
+	"$LEAF_X,$LEAF_Y $(echo "$LEAF_SIZE * $ZOOM" | bc) $LEAF_ANGLE \
+$(echo "$CX + (512 - $VX) * $ZOOM" | bc),$(echo "$CY + (512 - $VY) * $ZOOM" | bc)" \
+	+repage -channel RGB -unsharp 0x2+0.5+0.02 +channel \
+	PNG32:"$TMP/center-leaf.png"
+disk DstIn $R0 "$TMP/center-leaf.png" "$ASSETS/center-leaf.png"
+
+# refract EDGE BEND IN OUT: look at a picture through the glass ring. The ring is
+# flat inside and curves down over EDGE to its outer edge, where it shows the
+# picture from up to BEND farther in.
 refract() {
 	magick "$3" \
 		-crop "$((4 * R2))x$((4 * R2))+$((2 * (CX - R2)))+$((2 * (CY - R2)))" \
 		+repage "$3" -channel RGBA -fx "
 			xx = i + 0.5 - w / 2; yy = j + 0.5 - h / 2; rr = hypot(xx, yy);
 			tt = min(1, max(0, (rr / 2 - $R2 + $1) / $1));
-			in = rr / 2 < $R0;
-			ss = in ? 1 / $ZOOM : 1 - 2 * $2 * (1 - sqrt(1 - tt * tt)) / rr;
-			rr / 2 < $R2
-				? v.p{2 * (in ? $VX : $CX) + xx * ss,
-					2 * (in ? $VY : $CY) + yy * ss}
-				: 0" +channel \
-		-resize 50% -background none \
+			ss = 1 - 2 * $2 * (1 - sqrt(1 - tt * tt)) / rr;
+			rr / 2 < $R2 ? v.p{2 * $CX + xx * ss, 2 * $CY + yy * ss} : 0" \
+		+channel -resize 50% -background none \
 		-splice "$((CX - R2))x$((CY - R2))" -extent 1024x1024 \
 		-depth 8 PNG32:"$4"
 }
@@ -237,7 +280,6 @@ refract() {
 # The leaf bends much less than the panel. Bent as much, it would break into
 # loose pieces.
 refract 50 37 "$TMP/leaf.png" "$TMP/lens-leaf.png"
-disk DstIn $R0 "$TMP/lens-leaf.png" "$ASSETS/center-leaf.png"
 disk DstOut $R0 "$TMP/lens-leaf.png" "$ASSETS/ring-leaf.png"
 
 # The strong bend draws the panel out into a long arc along the edge of the glass.

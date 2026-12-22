@@ -7,6 +7,17 @@
       "name": "Center",
       "layers": [
         {
+          "name": "Center rim",
+          "image-name": "center-rim.png",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "appearance": "dark",
+              "value": 0.5
+            }
+          ]
+        },
+        {
           "name": "Frame",
           "image-name": "frame.png",
           "glass": false
