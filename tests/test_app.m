@@ -112,6 +112,9 @@ static void test_rendering(WKWebView *view)
 	check(view, @"alert",
 	      @"document.querySelector('.markdown-alert-warning > "
 	       "p:last-child').textContent.trim() === 'Careful'");
+	check(view, @"alert icon",
+	      @"document.querySelector('.markdown-alert-warning "
+	       ".octicon-alert').getBoundingClientRect().width === 16");
 	check(view, @"alert marker needs its own line",
 	      @"[...document.querySelectorAll('blockquote')].some("
 	       "q => q.textContent.includes('[!NOTE] same line'))");
