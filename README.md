@@ -14,7 +14,7 @@
 - Highlights fenced code blocks.
 - Reloads modified files automatically.
 - Previews Markdown files in Finder when you press the space bar.
-- Includes Find bar (`⌘F`), floating Window List (`⌘L`), and File Tree (`⌘T`)
+- Includes Find bar (`⌘F`), floating Window List (`⌥⌘L`), and File Tree (`⌥⌘T`)
 
 ### Not supported yet
 

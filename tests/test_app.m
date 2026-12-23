@@ -342,11 +342,11 @@ static void test_custom_shortcuts(void)
 
 	expect("shift from an upper case letter",
 	       [shortcut_of(menu_item(@"Redo")) isEqual:@"$@z"]);
-	expect("default title", [button.title isEqual:@"\u2318L"]);
+	expect("default title", [button.title isEqual:@"\u2325\u2318L"]);
 
 	[button performClick:nil];
 	[button performSelector:@selector(record:) withObject:key_down(0, 40)];
-	expect("plain key refused", [shortcut_of(list) isEqual:@"@l"]);
+	expect("plain key refused", [shortcut_of(list) isEqual:@"~@l"]);
 	[button performSelector:@selector(record:) withObject:keys];
 	expect("recorded shortcut reaches the menu",
 	       [shortcut_of(list) isEqual:wanted]);
@@ -359,16 +359,16 @@ static void test_custom_shortcuts(void)
 	[second performSelector:@selector(record:) withObject:keys];
 	expect("shortcut in use refused",
 	       [second.title isEqual:@"Used by Window List"] &&
-		       [shortcut_of(menu_item(@"File Tree")) isEqual:@"@t"]);
+		       [shortcut_of(menu_item(@"File Tree")) isEqual:@"~@t"]);
 	[second performSelector:@selector(record:) withObject:key_down(0, 53)];
-	expect("escape cancels", [second.title isEqual:@"\u2318T"]);
+	expect("escape cancels", [second.title isEqual:@"\u2325\u2318T"]);
 
 	[button performClick:nil];
 	[button performSelector:@selector(record:) withObject:key_down(0, 51)];
 	expect("delete removes the shortcut",
 	       !list.keyEquivalent.length && [button.title isEqual:@"None"]);
 	[defaults removeObjectForKey:WindowListShortcutKey];
-	expect("default is back", [shortcut_of(list) isEqual:@"@l"]);
+	expect("default is back", [shortcut_of(list) isEqual:@"~@l"]);
 }
 
 /* Text fields get these shortcuts only if the menu has them. */

@@ -23,8 +23,8 @@ static const CGFloat control_width = 320;
 		CodeFontsKey: @[],
 		FontSizeKey: @16,
 		MaxWidthKey: @980,
-		WindowListShortcutKey: @"@l",
-		FileTreeShortcutKey: @"@t",
+		WindowListShortcutKey: @"~@l",
+		FileTreeShortcutKey: @"~@t",
 	};
 
 	[NSUserDefaults.standardUserDefaults registerDefaults:initial];
