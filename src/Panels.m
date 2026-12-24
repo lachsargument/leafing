@@ -93,9 +93,7 @@ static NSScrollView *scrolling(NSTableView *table)
 	return scroll;
 }
 
-/* A square icon that gets a gray fill below the pointer, as in Xcode. */
-static NSButton *icon_button(NSString *symbol, NSString *title, id target,
-			     SEL action)
+NSButton *icon_button(NSString *symbol, NSString *title, id target, SEL action)
 {
 	NSButton *button = [NSButton
 		buttonWithImage:[NSImage imageWithSystemSymbolName:symbol

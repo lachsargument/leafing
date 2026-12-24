@@ -9,6 +9,7 @@
 #import "AppDelegate.h"
 #import "Preview.h"
 #import "Document.h"
+#import "FontList.h"
 #import "MarkdownView.h"
 #import "Panels.h"
 #import "Settings.h"
@@ -325,50 +326,101 @@ static NSEvent *key_down(NSEventModifierFlags flags, unsigned short code)
 				    keyCode:code];
 }
 
+static NSEvent *click_in(NSView *view, NSPoint point)
+{
+	return [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
+				  location:[view convertPoint:point toView:nil]
+			     modifierFlags:0
+				 timestamp:0
+			      windowNumber:view.window.windowNumber
+				   context:nil
+			       eventNumber:0
+				clickCount:1
+				  pressure:1];
+}
+
 /* Key codes are positions, so which letter they give depends on the layout. */
 static void test_custom_shortcuts(void)
 {
 	const NSEventModifierFlags command = NSEventModifierFlagCommand;
 	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
 	NSMenuItem *list = menu_item(@"Window List");
-	ShortcutButton *button = [[ShortcutButton alloc]
+	NSWindow *window = [[NSWindow alloc]
+		initWithContentRect:NSMakeRect(0, 0, 300, 100)
+			  styleMask:NSWindowStyleMaskTitled
+			    backing:NSBackingStoreBuffered
+			      defer:NO];
+	ShortcutField *field = [[ShortcutField alloc]
 		initWithDefaultsKey:WindowListShortcutKey];
-	ShortcutButton *second = [[ShortcutButton alloc]
-		initWithDefaultsKey:FileTreeShortcutKey];
+	ShortcutField *second =
+		[[ShortcutField alloc] initWithDefaultsKey:FileTreeShortcutKey];
+	NSSearchFieldCell *cell = field.cell;
 	NSEvent *keys = key_down(command | NSEventModifierFlagOption, 40);
 	NSString *letter =
 		[keys charactersByApplyingModifiers:0].lowercaseString;
 	NSString *wanted = [@"~@" stringByAppendingString:letter];
+	NSRect box;
+
+	field.frame = NSMakeRect(20, 60, 150, 22);
+	second.frame = NSMakeRect(20, 20, 150, 22);
+	[window.contentView addSubview:field];
+	[window.contentView addSubview:second];
 
 	expect("shift from an upper case letter",
 	       [shortcut_of(menu_item(@"Redo")) isEqual:@"$@z"]);
-	expect("default title", [button.title isEqual:@"\u2325\u2318L"]);
+	expect("default text", [field.stringValue isEqual:@"\u2325\u2318L"]);
 
-	[button performClick:nil];
-	[button performSelector:@selector(record:) withObject:key_down(0, 40)];
+	[window makeFirstResponder:field];
+	expect("recording asks for keys",
+	       !field.stringValue.length &&
+		       [field.placeholderString isEqual:@"Press Shortcut"]);
+	[field performSelector:@selector(record:) withObject:key_down(0, 40)];
 	expect("plain key refused", [shortcut_of(list) isEqual:@"~@l"]);
-	[button performSelector:@selector(record:) withObject:keys];
+	[field performSelector:@selector(record:) withObject:keys];
 	expect("recorded shortcut reaches the menu",
 	       [shortcut_of(list) isEqual:wanted]);
-	expect("recorded title",
-	       [button.title isEqual:[@"\u2325\u2318"
-					     stringByAppendingString:
-						     letter.uppercaseString]]);
+	expect("recording ends with the new shortcut",
+	       window.firstResponder != field &&
+		       [field.stringValue
+			       isEqual:[@"\u2325\u2318"
+					       stringByAppendingString:
+						       letter.uppercaseString]]);
 
-	[second performClick:nil];
+	[window makeFirstResponder:second];
 	[second performSelector:@selector(record:) withObject:keys];
 	expect("shortcut in use refused",
-	       [second.title isEqual:@"Used by Window List"] &&
+	       [second.placeholderString isEqual:@"Used by Window List"] &&
 		       [shortcut_of(menu_item(@"File Tree")) isEqual:@"~@t"]);
 	[second performSelector:@selector(record:) withObject:key_down(0, 53)];
-	expect("escape cancels", [second.title isEqual:@"\u2325\u2318T"]);
+	expect("escape cancels",
+	       window.firstResponder != second &&
+		       [second.stringValue isEqual:@"\u2325\u2318T"]);
 
-	[button performClick:nil];
-	[button performSelector:@selector(record:) withObject:key_down(0, 51)];
+	[window makeFirstResponder:field];
+	[field performSelector:@selector(record:) withObject:key_down(0, 51)];
 	expect("delete removes the shortcut",
-	       !list.keyEquivalent.length && [button.title isEqual:@"None"]);
+	       !list.keyEquivalent.length && !field.stringValue.length &&
+		       [field.placeholderString isEqual:@"Record Shortcut"]);
+	expect("nothing to remove, so no clear button", !cell.cancelButtonCell);
 	[defaults removeObjectForKey:WindowListShortcutKey];
-	expect("default is back", [shortcut_of(list) isEqual:@"~@l"]);
+	expect("default is back",
+	       [shortcut_of(list) isEqual:@"~@l"] && cell.cancelButtonCell);
+
+	box = [cell cancelButtonRectForBounds:field.bounds];
+	[field mouseDown:click_in(field,
+				  NSMakePoint(NSMidX(box), NSMidY(box)))];
+	expect("clear button removes the shortcut",
+	       !list.keyEquivalent.length && window.firstResponder != field);
+	[defaults removeObjectForKey:WindowListShortcutKey];
+
+	[field mouseDown:click_in(field, NSMakePoint(10, 10))];
+	expect("click starts recording", window.firstResponder == field);
+	[field performSelector:@selector(record:)
+		    withObject:click_in(window.contentView,
+					NSMakePoint(290, 90))];
+	expect("click elsewhere ends recording",
+	       window.firstResponder != field &&
+		       [field.stringValue isEqual:@"\u2325\u2318L"]);
 }
 
 /* Text fields get these shortcuts only if the menu has them. */
@@ -615,59 +667,111 @@ static void test_panels(WKWebView *first, WKWebView *second, NSURL *folder)
 	expect_rows(table, @"first file.md docs|second.md docs");
 }
 
+/* the text of each font row, or "-" while the list shows GitHub's fonts */
+static NSString *font_rows(FontList *list)
+{
+	NSStackView *rows = list.arrangedSubviews.firstObject;
+	NSMutableArray *names = [NSMutableArray new];
+
+	for (NSStackView *row in rows.arrangedSubviews)
+		[names addObject:[row isKindOfClass:NSStackView.class] ?
+					 [row.arrangedSubviews[0] stringValue] :
+					 @"-"];
+	return [names componentsJoinedByString:@"|"];
+}
+
+static NSStackView *font_row(FontList *list, NSUInteger index)
+{
+	return ((NSStackView *)list.arrangedSubviews.firstObject)
+		.arrangedSubviews[index];
+}
+
+/* types into the last row, as if key by key */
+static void type_font(FontList *list, NSString *name)
+{
+	NSStackView *rows = list.arrangedSubviews.firstObject;
+	NSTextField *field = ((NSStackView *)rows.arrangedSubviews.lastObject)
+				     .arrangedSubviews[0];
+
+	field.stringValue = name;
+	[field.delegate
+		controlTextDidChange:[NSNotification
+					     notificationWithName:@""
+							   object:field]];
+}
+
 static void test_font_list(WKWebView *view)
 {
 	NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
 	SettingsController *settings = [SettingsController new];
-	NSView *content = settings.window.contentView;
-	NSTokenField *field = find_view(content, NSTokenField.class);
-	NSPopUpButton *add = find_view(field.superview, NSPopUpButton.class);
-	NSArray *names, *fonts = @[@"Menlo", @"Georgia"];
+	NSWindow *window = settings.window;
+	FontList *list = find_view(window.contentView, FontList.class);
+	NSButton *add = list.arrangedSubviews.lastObject;
+	id<NSTextFieldDelegate> delegate = (id<NSTextFieldDelegate>)list;
+	NSTextView *typed = [NSTextView new];
+	NSArray *names, *fonts = @[@"Menlo", @"No Such Font", @"Georgia"];
 	NSInteger selected = 0;
-	CGFloat height;
-	NSNotification *typed = [NSNotification notificationWithName:@""
-							      object:field];
 
-	expect("no fonts by default", ![field.objectValue count]);
-	field.objectValue = @[@"menlo", @"No Such Font", @"Georgia", @"Menlo"];
-	[field.delegate controlTextDidChange:typed];
-	expect("installed fonts in order, once",
+	expect("GitHub's fonts by default", [font_rows(list) isEqual:@"-"]);
+	[add performClick:nil];
+	expect("Add shows an empty field", [font_rows(list) isEqual:@""]);
+	expect("new field has the keyboard",
+	       window.firstResponder ==
+		       [font_row(list, 0).arrangedSubviews[0] currentEditor]);
+	[add performClick:nil];
+	expect("only one empty field", [font_rows(list) isEqual:@""]);
+
+	type_font(list, @"menlo");
+	[add performClick:nil];
+	type_font(list, @"No Such Font");
+	[add performClick:nil];
+	type_font(list, @"Georgia");
+	expect("fonts in order, also ones AppKit does not list",
 	       [[defaults arrayForKey:BodyFontsKey] isEqual:fonts]);
 	check(view, @"page uses the fonts in order",
 	      @"getComputedStyle(document.body).fontFamily"
-	       ".startsWith('Menlo, Georgia, -apple-system')");
+	       ".startsWith('Menlo, \"No Such Font\", Georgia, -apple-system')");
 
-	names = [field.delegate tokenField:field
-		   completionsForSubstring:@"men"
-			      indexOfToken:0
-		       indexOfSelectedItem:&selected];
+	typed.string = @"men";
+	names = [delegate control:add
+			   textView:typed
+			completions:@[]
+		forPartialWordRange:NSMakeRange(0, 3)
+		indexOfSelectedItem:&selected];
 	expect("names that start alike come first",
 	       [names.firstObject isEqual:@"Menlo"]);
 	expect("no name is filled in while typing", selected == -1);
 
-	[add.menu
-		performActionForItemAtIndex:
-			[add indexOfItemWithRepresentedObject:@"Courier New"]];
-	fonts = [fonts arrayByAddingObject:@"Courier New"];
-	expect("menu adds to the end",
-	       [[defaults arrayForKey:BodyFontsKey] isEqual:fonts]);
-	expect("field shows the added font", [field.objectValue isEqual:fonts]);
+	[window.contentView layoutSubtreeIfNeeded];
+	expect_square(font_row(list, 1).arrangedSubviews[2]);
+	expect("first font cannot move up",
+	       ![font_row(list, 0).arrangedSubviews[1] isEnabled]);
+	[font_row(list, 2).arrangedSubviews[1] performClick:nil];
+	expect("font moves up",
+	       [[defaults arrayForKey:BodyFontsKey]
+		       isEqual:@[@"Menlo", @"Georgia", @"No Such Font"]]);
+	[font_row(list, 1).arrangedSubviews[2] performClick:nil];
+	expect("font is removed",
+	       [font_rows(list) isEqual:@"menlo|No Such Font"]);
 
-	/* tokens that do not fit would be invisible */
-	[content layoutSubtreeIfNeeded];
-	height = NSHeight(field.frame);
-	[defaults setObject:[fonts arrayByAddingObjectsFromArray:@[
-			  @"Times New Roman", @"Helvetica Neue", @"Songti SC"
-		  ]]
-		     forKey:BodyFontsKey];
-	[content layoutSubtreeIfNeeded];
-	expect("field grows with the fonts", NSHeight(field.frame) > height);
+	[add performClick:nil];
+	[window makeFirstResponder:nil];
+	expect("empty field goes away", wait_until(^{
+		       return [font_rows(list) isEqual:@"menlo|No Such Font"];
+	       }));
 
-	/* as with Restore Defaults while the field has the keyboard */
-	[settings.window makeFirstResponder:field];
+	[add performClick:nil];
+	type_font(list, @"UI-Serif");
+	check(view, @"generic names work without quotes",
+	      @"getComputedStyle(document.body).fontFamily"
+	       ".includes('\"No Such Font\", UI-Serif, ')");
+
+	/* as with Restore Defaults while a field has the keyboard */
+	[window makeFirstResponder:font_row(list, 0).arrangedSubviews[0]];
 	[defaults removeObjectForKey:BodyFontsKey];
-	expect("field is empty again", ![field.objectValue count]);
-	[settings.window makeFirstResponder:nil];
+	expect("list shows GitHub's fonts again",
+	       [font_rows(list) isEqual:@"-"]);
+	[window makeFirstResponder:nil];
 	expect("old fonts are not saved again",
 	       ![[defaults arrayForKey:BodyFontsKey] count]);
 	check(view, @"page uses GitHub's font again",

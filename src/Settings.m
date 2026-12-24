@@ -125,19 +125,19 @@ static NSView *width_field(void)
 		@[label(@"Maximum width:"), width_field()],
 		@[
 			label(@"Window List shortcut:"),
-			[[ShortcutButton alloc]
+			[[ShortcutField alloc]
 				initWithDefaultsKey:WindowListShortcutKey]
 		],
 		@[
 			label(@"File Tree shortcut:"),
-			[[ShortcutButton alloc]
+			[[ShortcutField alloc]
 				initWithDefaultsKey:FileTreeShortcutKey]
 		],
 		@[line],
-		@[NSGridCell.emptyContentView, reset],
+		@[reset],
 	]];
 	NSView *content = window.contentView;
-	NSGridRow *lineRow;
+	NSGridRow *lineRow, *resetRow;
 	NSLayoutConstraint *shrink;
 
 	self = [super initWithWindow:window];
@@ -150,6 +150,10 @@ static NSView *width_field(void)
 	[lineRow mergeCellsInRange:NSMakeRange(0, 2)];
 	lineRow.topPadding = 10;
 	lineRow.bottomPadding = 6;
+	/* bottom left, as in TextEdit; merged so it cannot widen the labels */
+	resetRow = [grid cellForView:reset].row;
+	[resetRow mergeCellsInRange:NSMakeRange(0, 2)];
+	[grid cellForView:reset].xPlacement = NSGridCellPlacementLeading;
 
 	grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 	[grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;

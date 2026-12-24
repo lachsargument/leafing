@@ -51,8 +51,6 @@ static NSString *readable(NSString *text)
 	NSEventModifierFlags flags = decode(text, &key);
 	size_t i;
 
-	if (!key.length)
-		return @"None";
 	for (i = 0; i < n_modifiers; i++)
 		if (flags & modifiers[i].flag)
 			[title appendFormat:@"%C", modifiers[i].symbol];
@@ -94,32 +92,41 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 	return nil;
 }
 
-@implementation ShortcutButton {
+@implementation ShortcutField {
 	NSString *_key;
 	id _monitor;
+	NSButtonCell *_clear;
 }
 
 - (instancetype)initWithDefaultsKey:(NSString *)key
 {
 	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+	NSSearchFieldCell *cell;
 
 	self = [super initWithFrame:NSZeroRect];
 	if (!self)
 		return nil;
 	_key = key;
-	self.bezelStyle = NSBezelStyleRounded;
-	self.target = self;
-	self.action = @selector(startRecording);
+	cell = self.cell;
+	/* It takes keys instead of text, so it never edits and shows no caret. */
+	self.editable = NO;
+	self.selectable = NO;
+	self.alignment = NSTextAlignmentCenter;
+	cell.searchButtonCell = nil;
+	/* kept to be put back, as an empty field has none, see showShortcut */
+	_clear = cell.cancelButtonCell;
+	_clear.target = self;
+	_clear.action = @selector(clear);
 	self.toolTip = @"Click, then press the new shortcut. "
 			"Delete removes it, Esc cancels.";
-	[self.widthAnchor constraintGreaterThanOrEqualToConstant:120].active =
-		YES;
+	[self.widthAnchor constraintEqualToConstant:150].active = YES;
 	[center addObserver:self
 		   selector:@selector(showShortcut)
 		       name:NSUserDefaultsDidChangeNotification
 		     object:nil];
+	/* Keys typed into another window must not be recorded. */
 	[center addObserver:self
-		   selector:@selector(stopRecording)
+		   selector:@selector(windowDidResignKey:)
 		       name:NSWindowDidResignKeyNotification
 		     object:nil];
 	[self showShortcut];
@@ -133,17 +140,31 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 
 - (void)showShortcut
 {
-	if (!_monitor)
-		self.title = readable(self.shortcut);
-}
-
-- (void)startRecording
-{
-	__weak ShortcutButton *weak = self;
+	NSSearchFieldCell *cell = self.cell;
 
 	if (_monitor)
 		return;
-	self.title = @"Press Keys";
+	self.placeholderString = @"Record Shortcut";
+	self.stringValue = readable(self.shortcut);
+	/* A hidden clear button still takes room, which pushes the placeholder aside. */
+	cell.cancelButtonCell = self.stringValue.length ? _clear : nil;
+}
+
+/* It records while it has the keyboard, as the field in KeyboardShortcuts. */
+- (BOOL)acceptsFirstResponder
+{
+	return YES;
+}
+
+- (BOOL)becomeFirstResponder
+{
+	__weak ShortcutField *weak = self;
+
+	if (![super becomeFirstResponder])
+		return NO;
+	self.stringValue = @"";
+	((NSSearchFieldCell *)self.cell).cancelButtonCell = nil;
+	self.placeholderString = @"Press Shortcut";
 	/* A monitor sees the keys before the menu can act on them. */
 	_monitor = [NSEvent
 		addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown |
@@ -152,20 +173,70 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 						     NSEvent *event) {
 						     return [weak record:event];
 					     }];
+	return YES;
 }
 
-- (void)stopRecording
+- (BOOL)resignFirstResponder
 {
+	if (![super resignFirstResponder])
+		return NO;
 	if (_monitor)
 		[NSEvent removeMonitor:_monitor];
 	_monitor = nil;
 	[self showShortcut];
+	return YES;
+}
+
+- (void)finishRecording
+{
+	if (self.window.firstResponder == self)
+		[self.window makeFirstResponder:nil];
+}
+
+- (void)windowDidResignKey:(NSNotification *)notification
+{
+	if (notification.object == self.window)
+		[self finishRecording];
+}
+
+/* The clear button removes the shortcut, and other clicks start recording. */
+- (void)mouseDown:(NSEvent *)event
+{
+	NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
+	NSSearchFieldCell *cell = self.cell;
+
+	if (cell.cancelButtonCell &&
+	    NSPointInRect(point, [cell cancelButtonRectForBounds:self.bounds]))
+		[self clear];
+	else
+		[self.window makeFirstResponder:self];
+}
+
+- (void)clear
+{
+	[self save:@""];
+}
+
+/*
+ * A text field that never edits gives no shape for its focus ring, so it
+ * draws one. The corners follow the bezel of macOS 15.
+ */
+- (NSRect)focusRingMaskBounds
+{
+	return self.bounds;
+}
+
+- (void)drawFocusRingMask
+{
+	[[NSBezierPath bezierPathWithRoundedRect:self.bounds
+					 xRadius:6
+					 yRadius:6] fill];
 }
 
 /* Returns the event if something else should still handle it. */
 - (NSEvent *)record:(NSEvent *)event
 {
-	const unsigned short escape = 53, backspace = 51;
+	const unsigned short escape = 53, backspace = 51, tab = 48;
 	NSEventModifierFlags flags =
 		event.modifierFlags &
 		(NSEventModifierFlagControl | NSEventModifierFlagOption |
@@ -174,11 +245,18 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 	NSMenuItem *other;
 
 	if (event.type == NSEventTypeLeftMouseDown) {
-		[self stopRecording];
+		if (event.window != self.window ||
+		    !NSPointInRect([self convertPoint:event.locationInWindow
+					     fromView:nil],
+				   self.bounds))
+			[self finishRecording];
 		return event;
 	}
+	/* Tab moves on to the next control, which ends recording. */
+	if (event.keyCode == tab)
+		return event;
 	if (!flags && event.keyCode == escape) {
-		[self stopRecording];
+		[self finishRecording];
 		return nil;
 	}
 	if (!flags && event.keyCode == backspace) {
@@ -203,7 +281,7 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 	other = item_using(NSApp.mainMenu, shortcut);
 	if (other && ![shortcut isEqualToString:self.shortcut]) {
 		NSBeep();
-		self.title =
+		self.placeholderString =
 			[NSString stringWithFormat:@"Used by %@", other.title];
 		return nil;
 	}
@@ -214,7 +292,7 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 - (void)save:(NSString *)shortcut
 {
 	[NSUserDefaults.standardUserDefaults setObject:shortcut forKey:_key];
-	[self stopRecording];
+	[self finishRecording];
 }
 
 @end

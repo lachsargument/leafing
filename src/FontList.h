@@ -2,8 +2,9 @@
 
 /*
  * Edits a user default that holds font families in order of preference, where
- * each font fills in for characters the ones before it lack. The families are
- * tokens in a text field, which completes typed names, and a menu adds more.
+ * each font fills in for characters the ones before it lack. Each font is a
+ * row with a field that searches the installed fonts as one types, but takes
+ * any name.
  */
 @interface FontList : NSStackView
 

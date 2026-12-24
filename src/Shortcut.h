@@ -9,8 +9,11 @@
 void set_shortcut(NSMenuItem *item, NSString *shortcut);
 NSString *shortcut_of(NSMenuItem *item);
 
-/* Records a shortcut into a user default: click it, then press the keys. */
-@interface ShortcutButton : NSButton
+/*
+ * Records a shortcut into a user default: click it, then press the keys. It
+ * looks like a search field, whose clear button removes the shortcut.
+ */
+@interface ShortcutField : NSSearchField
 
 - (instancetype)initWithDefaultsKey:(NSString *)key;
 

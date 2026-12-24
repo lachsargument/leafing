@@ -120,12 +120,33 @@ function render(html, base) {
   addCopyButtons(article);
 }
 
+// CSS keywords that name fonts by kind, which WebKit maps to system fonts
+const GENERIC_FONTS = new Set([
+  '-apple-system',
+  'cursive',
+  'emoji',
+  'fangsong',
+  'fantasy',
+  'math',
+  'monospace',
+  'sans-serif',
+  'serif',
+  'system-ui',
+  'ui-monospace',
+  'ui-rounded',
+  'ui-sans-serif',
+  'ui-serif',
+]);
+
 // The keys are the user defaults names from Settings.h.
 function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   const style = document.body.style;
+  // Generic names such as ui-monospace stop working in quotes.
+  const name = n =>
+    GENERIC_FONTS.has(n.toLowerCase()) ? n : JSON.stringify(n);
   // An empty value removes the property, which restores GitHub's default.
   const families = (names, fallback) =>
-    names.length ? [...names.map(n => JSON.stringify(n)), fallback].join() : '';
+    names.length ? [...names.map(name), fallback].join() : '';
   style.fontFamily = families(BodyFonts, '-apple-system, sans-serif');
   style.setProperty(
     '--fontStack-monospace',

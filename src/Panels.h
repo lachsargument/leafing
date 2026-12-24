@@ -1,5 +1,8 @@
 #import <Cocoa/Cocoa.h>
 
+/* A square icon that gets a gray fill below the pointer, as in Xcode. */
+NSButton *icon_button(NSString *symbol, NSString *title, id target, SEL action);
+
 /* A floating window that follows which document is in front. */
 @interface SidePanel : NSPanel
 
