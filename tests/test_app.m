@@ -206,6 +206,7 @@ static void test_copy_button(WKWebView *view)
 			return board;
 		}));
 
+	/* the sample also has <pre> blocks that are not code blocks */
 	check(view, @"copy button on each code block",
 	      @"document.querySelectorAll('.code-block > pre + .copy-button')"
 	       ".length === 2");
@@ -891,7 +892,8 @@ static void run_tests(void)
 		 "*/\n```\n\n```\nint x;\n```\n\n"
 		 "<img id=near src=\"a%20b.png\" "
 		 "onload=\"document.documentElement.dataset.ran=1\">\n"
-		 "<img id=up src=\"../up.png\">\n\n";
+		 "<img id=up src=\"../up.png\">\n\n"
+		 "<pre>; <i>man</i></pre>\n\n";
 	static NSString *const links =
 		@"<a id=jump href=\"#end\">jump</a> "
 		 "<a id=other href=\"other%20one.md\">other</a> `code`\n\n";

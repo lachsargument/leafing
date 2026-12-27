@@ -89,7 +89,10 @@ function highlightCode(article) {
 }
 
 function addCopyButtons(article) {
-  for (const pre of article.querySelectorAll('pre')) {
+  // Like GitHub, only for Markdown code blocks, which cmark writes as
+  // pre > code. A <pre> from the document's own HTML gets none.
+  for (const code of article.querySelectorAll('pre > code:first-child')) {
+    const pre = code.parentElement;
     // The button sits outside the scrolling element so that it stays put. The
     // wrapper uses GitHub's class because its stylesheet handles the spacing.
     const box = document.createElement('div');
