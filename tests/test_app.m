@@ -133,6 +133,22 @@ static void test_rendering(WKWebView *view)
 	      @"document.getElementById('near').naturalWidth === 1");
 	check(view, @"image in a parent folder",
 	      @"document.getElementById('up').naturalWidth === 1");
+	check(view, @"inline math",
+	      @"document.querySelectorAll('.js-inline-math > math').length "
+	       "=== 2 && document.querySelector('[data-latex=\"F_{X}\"]')");
+	check(view, @"dollars that are not math",
+	      @"['a$x$b', '$5 and $6', '$z$'].every(t => "
+	       "document.body.textContent.includes(t)) && "
+	       "document.querySelector('a[href=\"#\"]').textContent === '$y$'");
+	check(view, @"display math",
+	      @"document.querySelectorAll('.js-display-math > "
+	       "math[display=block]').length === 2");
+	check(view, @"math columns align as on GitHub",
+	      @"document.querySelector('mtd').style.textAlign === 'left'");
+	check(view, @"math error shows the source",
+	      @"document.querySelector('.flash-error').textContent === "
+	       "'Missing close brace' && document.querySelector("
+	       "'.flash-error + pre').textContent === '$\\\\frac{1}{$'");
 	check(view, @"page scripts stay off",
 	      @"!document.documentElement.dataset.ran");
 }
@@ -893,7 +909,12 @@ static void run_tests(void)
 		 "<img id=near src=\"a%20b.png\" "
 		 "onload=\"document.documentElement.dataset.ran=1\">\n"
 		 "<img id=up src=\"../up.png\">\n\n"
-		 "<pre>; <i>man</i></pre>\n\n";
+		 "<pre>; <i>man</i></pre>\n\n"
+		 "Math $x^2$ and $`F_{X}`$.\n\n"
+		 "Not a$x$b, $5 and $6, [$y$](#) or `$z$`.\n\n"
+		 "$$\n\\frac{1}{2}\n$$\n\n"
+		 "```math\n\\begin{array}{ll} a & bb \\\\ ccc & d \\end{array}\n```\n\n"
+		 "Bad $\\frac{1}{$ here\n\n";
 	static NSString *const links =
 		@"<a id=jump href=\"#end\">jump</a> "
 		 "<a id=other href=\"other%20one.md\">other</a> `code`\n\n";

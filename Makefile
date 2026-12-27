@@ -32,7 +32,7 @@ APP_OBJ := $(APP_SRC:%=$(BUILD)/obj/%.o)
 CMARK_OBJ := $(CMARK_SRC:%=$(BUILD)/obj/%.o)
 TEST_OBJ := $(BUILD)/obj/tests/test_markdown.c.o $(BUILD)/obj/tests/test_app.m.o
 PAGE := $(addprefix resources/,viewer.html viewer.js viewer.css \
-	github-markdown.css) vendor/highlight.js/highlight.min.js
+	github-markdown.css mathjax.js) vendor/highlight.js/highlight.min.js
 RESOURCES := $(filter-out resources/Info.plist,$(wildcard resources/*)) \
 	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.md
 

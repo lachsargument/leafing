@@ -80,6 +80,91 @@ function markTaskLists(article) {
   }
 }
 
+// GitHub looks for math only after Markdown is done, so escapes and emphasis
+// win over it there too. A single $ may not touch a letter or digit outside,
+// or a space inside.
+const MATH =
+  /\$\$([^$]+?)\$\$|(?<![\p{L}\p{N}_$])\$(?!\s)([^$]+?)(?<!\s)\$(?![\p{L}\p{N}_])/gu;
+
+// GitHub's markup, as for alerts
+function mathElement(source, tex, display) {
+  const box = document.createElement('math-renderer');
+  box.className = display ? 'js-display-math' : 'js-inline-math';
+  try {
+    box.innerHTML = texToMathML(tex.trim(), display);
+  } catch {}
+  // WebKit ignores columnalign, so GitHub aligns the cells itself, but only
+  // in tables whose columns differ.
+  for (const table of box.querySelectorAll('mtable[columnalign]')) {
+    const align = table.getAttribute('columnalign').trim().split(/\s+/);
+    if (align.length < 2) continue;
+    for (const row of table.querySelectorAll(':scope > mtr'))
+      for (const [i, cell] of [...row.children].entries())
+        cell.style.textAlign = align[i] ?? align.at(-1);
+  }
+  const error = box.querySelector('merror');
+  if (box.firstChild && !error) return box;
+  // as GitHub reports it, with the source below
+  const message = document.createElement('div');
+  message.className = 'flash flash-error';
+  message.textContent =
+    error?.textContent.trim() || 'Unable to render expression.';
+  const raw = document.createElement('pre');
+  raw.textContent = source;
+  box.replaceChildren(message, raw);
+  return box;
+}
+
+// ```math blocks, $`code`$ and $text$, in that order
+function renderMath(article) {
+  for (const code of article.querySelectorAll('pre > code.language-math')) {
+    const source = code.textContent;
+    code.parentElement.replaceWith(mathElement(source, source, true));
+  }
+
+  for (const code of article.querySelectorAll(':not(pre) > code')) {
+    const [before, after] = [code.previousSibling, code.nextSibling];
+    if (
+      code.closest('a') ||
+      !before?.data?.endsWith('$') ||
+      !after?.data?.startsWith('$')
+    )
+      continue;
+    before.data = before.data.slice(0, -1);
+    after.data = after.data.slice(1);
+    const tex = code.textContent;
+    code.replaceWith(mathElement(`$${tex}$`, tex, false));
+  }
+
+  const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const text of texts) {
+    const data = text.data;
+    if (!data.includes('$') || text.parentElement.closest('a, code, pre'))
+      continue;
+    // $$ on lines of its own is display math, elsewhere it stays inline
+    const [prev, next] = [text.previousSibling, text.nextSibling];
+    const lineStart = i =>
+      i ? data[i - 1] === '\n' : !prev || prev.nodeName === 'BR';
+    const lineEnd = i =>
+      i < data.length ? data[i] === '\n' : !next || next.nodeName === 'BR';
+    const parts = [];
+    let last = 0;
+    for (const match of data.matchAll(MATH)) {
+      const end = match.index + match[0].length;
+      const display =
+        match[1] !== undefined && lineStart(match.index) && lineEnd(end);
+      parts.push(data.slice(last, match.index));
+      parts.push(mathElement(match[0], match[1] ?? match[2], display));
+      last = end;
+    }
+    if (!parts.length) continue;
+    parts.push(data.slice(last));
+    text.replaceWith(...parts);
+  }
+}
+
 function highlightCode(article) {
   for (const code of article.querySelectorAll('pre > code[class]')) {
     const language = /language-(\S+)/.exec(code.className)?.[1];
@@ -119,6 +204,7 @@ function render(html, base) {
   renderAlerts(article);
   addHeadingIds(article);
   markTaskLists(article);
+  renderMath(article);
   highlightCode(article);
   addCopyButtons(article);
 }

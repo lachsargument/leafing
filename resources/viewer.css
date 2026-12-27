@@ -105,3 +105,21 @@
   color: var(--color-prettylights-syntax-markup-deleted-text);
   background-color: var(--color-prettylights-syntax-markup-deleted-bg);
 }
+
+/* GitHub sets these on its math elements. */
+math-renderer.js-inline-math {
+  display: inline-block;
+}
+
+math-renderer.js-display-math {
+  display: block;
+  overflow-x: auto;
+}
+
+/* Primer's error banner, which GitHub shows for math it cannot render */
+.flash-error {
+  padding: 20px 16px;
+  border: 1px solid var(--borderColor-danger-emphasis);
+  border-radius: 6px;
+  background: var(--bgColor-danger-muted);
+}

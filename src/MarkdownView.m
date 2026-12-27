@@ -88,7 +88,7 @@ static WKUserScript *bundled_script(NSString *name)
 	/* Documents are untrusted. Only our isolated scripts may run. */
 	config.defaultWebpagePreferences.allowsContentJavaScript = NO;
 	config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
-	for (NSString *name in @[@"highlight.min", @"viewer"])
+	for (NSString *name in @[@"highlight.min", @"mathjax", @"viewer"])
 		[config.userContentController
 			addUserScript:bundled_script(name)];
 	for (NSString *name in @[@"copy", @"scrolled"])
