@@ -1,13 +1,13 @@
 #import "FindContainer.h"
 
 @implementation FindContainer {
-	WKWebView *_webView;
+	MarkdownView *_webView;
 }
 
 @synthesize findBarView = _findBarView;
 @synthesize findBarVisible = _findBarVisible;
 
-- (instancetype)initWithWebView:(WKWebView *)webView
+- (instancetype)initWithWebView:(MarkdownView *)webView
 {
 	self = [super initWithFrame:NSZeroRect];
 	if (!self)
@@ -24,8 +24,23 @@
 	_finder.client = (id<NSTextFinderClient>)webView;
 	_finder.findBarContainer = self;
 	_finder.incrementalSearchingEnabled = YES;
-	_finder.incrementalSearchingShouldDimContentView = YES;
+	/* The page dims itself, as in Safari. */
+	_finder.incrementalSearchingShouldDimContentView = NO;
+	[NSNotificationCenter.defaultCenter
+		addObserver:self
+		   selector:@selector(findTextDidChange:)
+		       name:NSControlTextDidChangeNotification
+		     object:nil];
 	return self;
+}
+
+/* The bar does not search for nothing, which would leave the old matches. */
+- (void)findTextDidChange:(NSNotification *)note
+{
+	NSTextField *field = note.object;
+
+	if ([field isDescendantOf:_findBarView] && !field.stringValue.length)
+		[_webView hideFindMatches];
 }
 
 - (void)setFindBarView:(NSView *)view
@@ -39,9 +54,11 @@
 {
 	_findBarVisible = visible;
 	[self showFindBarView];
+	if (visible)
+		return;
 	/* otherwise the arrow keys would no longer scroll the document */
-	if (!visible)
-		[self.window makeFirstResponder:_webView];
+	[self.window makeFirstResponder:_webView];
+	[_webView hideFindMatches];
 }
 
 - (void)showFindBarView

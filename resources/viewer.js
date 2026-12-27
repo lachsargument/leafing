@@ -252,6 +252,33 @@ function scrollToAnchor(name) {
   target?.scrollIntoView();
 }
 
+// While the find bar shows a match, the selection is that match, which
+// viewer.css paints in the yellow Safari uses.
+function showMatch() {
+  document.documentElement.classList.add('finding');
+}
+
+// WebKit finds from the selection, or from the top of the page without one.
+// A new search starts at the match on screen, so typing more letters keeps it,
+// and otherwise at the top of the screen, as in Safari.
+function startFind() {
+  showMatch();
+  const selection = getSelection();
+  if (selection.rangeCount) {
+    const {top, bottom} = selection.getRangeAt(0).getBoundingClientRect();
+    if (bottom > 0 && top < innerHeight) return selection.collapseToStart();
+  }
+  const top = document.caretRangeFromPoint(0, 0);
+  if (top) selection.collapse(top.startContainer, top.startOffset);
+}
+
+function endFind() {
+  document.documentElement.classList.remove('finding');
+}
+// A click takes WebKit's find overlay away, and what the user selects next is
+// theirs, so it gets the usual color.
+addEventListener('mousedown', endFind);
+
 // tell the window when content starts or stops going below its title bar
 let scrolled;
 function reportScroll() {

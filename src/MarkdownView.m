@@ -53,10 +53,75 @@ NSString *markdown_from_data(NSData *data, NSError **error)
 	return text;
 }
 
+/*
+ * The system find bar talks to WKWebView through methods that AppKit does not
+ * publish, and AppKit draws the matches in windows of its own. WebKit's side
+ * of that is unfinished: matches land where they would be had the page never
+ * scrolled, the page never scrolls to one, and the marks float over the find
+ * bar. So the bar only counts matches here, and WebKit draws them on the page
+ * with the find overlay Safari uses.
+ */
+@interface WKWebView (Find)
+- (void)findMatchesForString:(NSString *)string
+	     relativeToMatch:(id)match
+		 findOptions:(NSUInteger)options
+		  maxResults:(NSUInteger)max
+	     resultCollector:(void (^)(NSArray *, BOOL))collect;
+- (void)_findString:(NSString *)string
+	    options:(NSUInteger)options
+	   maxCount:(NSUInteger)max;
+- (void)_hideFindUI;
+@end
+
+/* the find bar's options */
+enum {
+	BarBackwards = 1 << 0,
+	BarIgnoreCase = 1 << 2,
+	BarStartsWith = 1 << 3,
+};
+
+/* WebKit's options for its own find */
+enum {
+	FindIgnoreCase = 1 << 0,
+	FindAtWordStarts = 1 << 1,
+	FindBackwards = 1 << 3,
+	FindWrapAround = 1 << 4,
+	FindShowOverlay = 1 << 5,
+	FindShowIndicator = 1 << 6,
+};
+
+/* WebKit marks no more matches than it counts. */
+static const NSUInteger MaxMatches = 1000;
+
+/* a match by its place in the list, as WebKit keeps the matches */
+@interface FindMatch : NSObject
+@property NSUInteger index;
+@property (weak) NSView *containingView;
+@end
+
+@implementation FindMatch
+
+/* WebKit draws the match, so AppKit gets nothing to draw. */
+- (NSArray *)textRects
+{
+	return @[];
+}
+
+- (void)generateTextImage:(void (^)(NSImage *))done
+{
+	done(nil);
+}
+
+@end
+
 @interface MarkdownView () <WKNavigationDelegate>
 @end
 
 @implementation MarkdownView {
+	NSString *_findString;
+	NSUInteger _findOptions;
+	NSUInteger _matchCount;
+	NSUInteger _shownMatch;
 	NSString *_html;
 	NSURL *_fileURL;
 	BOOL _loadExpected;
@@ -116,6 +181,103 @@ static WKUserScript *bundled_script(NSString *name)
 - (BOOL)isEditable
 {
 	return NO;
+}
+
+- (FindMatch *)findMatch:(NSUInteger)index
+{
+	FindMatch *match = [FindMatch new];
+
+	match.index = index;
+	match.containingView = self;
+	return match;
+}
+
+- (void)findMatchesForString:(NSString *)string
+	     relativeToMatch:(id)match
+		 findOptions:(NSUInteger)options
+		  maxResults:(NSUInteger)max
+	     resultCollector:(void (^)(NSArray *, BOOL))collect
+{
+	NSUInteger webkit = (options & BarIgnoreCase ? FindIgnoreCase : 0) |
+			    (options & BarStartsWith ? FindAtWordStarts : 0);
+
+	(void)match;
+	/*
+	 * Find Next without the bar asks for one match, which this shows. It has
+	 * no place in a list, so the bar going to it changes nothing.
+	 */
+	if (max == 1) {
+		[self _findString:string
+			  options:webkit | FindWrapAround | FindShowIndicator |
+				  (options & BarBackwards ? FindBackwards : 0)
+			 maxCount:1];
+		collect(@[[self findMatch:NSNotFound]], NO);
+		return;
+	}
+	/* WebKit's own version is only good for counting. */
+	[super findMatchesForString:string
+		    relativeToMatch:nil
+			findOptions:options
+			 maxResults:MaxMatches
+		    resultCollector:^(NSArray *found, BOOL wrapped) {
+			    NSMutableArray *matches = [NSMutableArray new];
+
+			    self->_findString = string;
+			    self->_findOptions = webkit;
+			    self->_matchCount = found.count;
+			    self->_shownMatch = NSNotFound;
+			    for (NSUInteger i = 0; i < found.count; i++)
+				    [matches addObject:[self findMatch:i]];
+			    if (!found.count)
+				    [self _hideFindUI];
+			    collect(matches, wrapped);
+		    }];
+}
+
+/*
+ * WebKit finds forward or back from the selection, which is the match it
+ * showed last, so the bar's place in the list turns into steps.
+ */
+- (void)scrollFindMatchToVisible:(FindMatch *)match
+{
+	NSUInteger options = _findOptions | FindWrapAround | FindShowOverlay |
+			     FindShowIndicator;
+	NSInteger steps = 1;
+
+	if (match.index == NSNotFound || !_matchCount)
+		return;
+	if (_shownMatch == NSNotFound) {
+		[self call:@"startFind()" with:@{}];
+	} else {
+		[self call:@"showMatch()" with:@{}];
+		steps = (NSInteger)((match.index + _matchCount - _shownMatch) %
+				    _matchCount);
+		if (steps > (NSInteger)_matchCount / 2)
+			steps -= (NSInteger)_matchCount;
+	}
+	for (; steps > 0; steps--)
+		[self _findString:_findString
+			  options:options
+			 maxCount:MaxMatches];
+	for (; steps < 0; steps++)
+		[self _findString:_findString
+			  options:options | FindBackwards
+			 maxCount:MaxMatches];
+	_shownMatch = match.index;
+}
+
+/* WebKit already selects each match it shows. */
+- (void)selectFindMatch:(id)match completionHandler:(void (^)(void))done
+{
+	(void)match;
+	if (done)
+		done();
+}
+
+- (void)hideFindMatches
+{
+	[self _hideFindUI];
+	[self call:@"endFind()" with:@{}];
 }
 
 - (void)loadViewer

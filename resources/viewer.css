@@ -106,6 +106,18 @@
   background-color: var(--color-prettylights-syntax-markup-deleted-bg);
 }
 
+/*
+ * While the find bar is open, the current match is the selection. Safari shows
+ * it in the yellow of the find indicator, which stays when the indicator goes
+ * away on scrolling. WebKit pales the selection of a page out of focus, which
+ * turns pure yellow into the indicator's. It also makes an opaque selection
+ * see-through, which would darken it on a dark page, but leaves alpha alone.
+ */
+.finding ::selection {
+  background-color: rgb(255 255 0 / 99%);
+  color: #000;
+}
+
 /* GitHub sets these on its math elements. */
 math-renderer.js-inline-math {
   display: inline-block;

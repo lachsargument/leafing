@@ -468,6 +468,9 @@ static NSMenuItem *find_item(NSTextFinderAction action)
 	return item;
 }
 
+/* whether the page paints the selection as the find bar's match */
+#define finding "document.documentElement.classList.contains('finding')"
+
 static void test_find(WKWebView *view)
 {
 	NSWindow *window = view.window;
@@ -479,6 +482,8 @@ static void test_find(WKWebView *view)
 	NSMenuItem *replace = find_item(NSTextFinderActionShowReplaceInterface);
 	NSSearchField *field;
 
+	/* WebKit marks the match in a window of its own, so keep it off screen. */
+	[window setFrameOrigin:NSMakePoint(-6000, -6000)];
 	expect("find bar starts hidden", !container.findBarVisible);
 	send_find(document, menu_item(@"Find…"));
 	expect("find bar shown", container.findBarVisible);
@@ -490,24 +495,80 @@ static void test_find(WKWebView *view)
 	[(NSTextView *)field.currentEditor
 		      insertText:@"WIDE"
 		replacementRange:NSMakeRange(NSNotFound, 0)];
+	check(view, @"typing finds the first match",
+	      @"getSelection().toString() === 'wide' && "
+	       "getSelection().anchorOffset === 3 && " finding);
+	/* As in Safari, only the match gets the yellow, not what is selected. */
+	is_true(view, @"document.body.dispatchEvent("
+		       "new MouseEvent('mousedown', {bubbles: true}))");
+	check(view, @"a click gives selections their color back", @"!" finding);
+	for (int i = 0; i < 30; i++)
+		send_find(document, menu_item(@"Find Next"));
+	check(view, @"code block scrolls sideways to the match",
+	      @"getSelection().anchorOffset === 153 && " finding " && "
+	       "document.querySelector('pre').scrollLeft > 0 && "
+	       "getSelection().getRangeAt(0).getBoundingClientRect().right <= "
+	       "document.querySelector('pre').getBoundingClientRect().right");
 	send_find(document, find_item(NSTextFinderActionHideFindInterface));
 	expect("find bar hidden again", !container.findBarVisible);
 	expect("keyboard goes back to the document",
 	       window.firstResponder == view);
 	expect("typing leaves the document unmodified",
 	       !document.documentEdited);
+	check(view, @"closing the bar gives the selection its color back",
+	      @"!" finding);
 
-	/* The page selection only follows the matches without the bar. */
+	/* Without the bar, Find Next goes on from the match shown last. */
 	send_find(document, menu_item(@"Find Next"));
-	check(view, @"first match",
-	      @"getSelection().toString() === 'wide' && "
-	       "getSelection().anchorOffset === 3");
+	check(view, @"next match", @"getSelection().anchorOffset === 158");
 	send_find(document, menu_item(@"Find Next"));
-	check(view, @"second match", @"getSelection().anchorOffset === 8");
-	send_find(document, menu_item(@"Find Next"));
-	check(view, @"third match", @"getSelection().anchorOffset === 13");
+	check(view, @"match after that",
+	      @"getSelection().anchorOffset === 163");
 	send_find(document, menu_item(@"Find Previous"));
-	check(view, @"previous match", @"getSelection().anchorOffset === 8");
+	check(view, @"previous match", @"getSelection().anchorOffset === 158");
+
+	[board clearContents];
+	if (saved)
+		[board setString:saved forType:NSPasteboardTypeString];
+}
+
+/* The page scrolls to matches far away, and a new search starts on screen. */
+static void test_find_far(WKWebView *view)
+{
+	NSWindow *window = view.window;
+	Document *document = window.windowController.document;
+	NSObject<NSTextFinderBarContainer> *container = (id)window.contentView;
+	NSPasteboard *board =
+		[NSPasteboard pasteboardWithName:NSPasteboardNameFind];
+	NSString *saved = [board stringForType:NSPasteboardTypeString];
+	NSSearchField *field;
+
+	[window setFrameOrigin:NSMakePoint(-6000, -6000)];
+	check(view, @"long document shown", @"document.querySelector('h1')");
+	send_find(document, menu_item(@"Find…"));
+	field = find_view(container.findBarView, NSSearchField.class);
+	[window makeFirstResponder:field];
+	[field.currentEditor selectAll:nil];
+	[(NSTextView *)field.currentEditor
+		      insertText:@"lin"
+		replacementRange:NSMakeRange(NSNotFound, 0)];
+	check(view, @"first match at the top",
+	      @"getSelection().toString() === 'lin' && scrollY === 0");
+	/* The one before the first is the last, at the bottom. */
+	send_find(document, menu_item(@"Find Previous"));
+	check(view, @"page scrolls to a match far down",
+	      @"(r => scrollY > 0 && r.top >= 0 && r.bottom <= innerHeight)"
+	       "(getSelection().getRangeAt(0).getBoundingClientRect())");
+	is_true(view, @"scrollTo(0, 1500)");
+	[field.currentEditor selectAll:nil];
+	[(NSTextView *)field.currentEditor
+		      insertText:@"line"
+		replacementRange:NSMakeRange(NSNotFound, 0)];
+	check(view, @"new search starts at the top of the screen",
+	      @"(r => scrollY === 1500 && r.top >= 0 && r.top < 100)"
+	       "(getSelection().getRangeAt(0).getBoundingClientRect())");
+	send_find(document, find_item(NSTextFinderActionHideFindInterface));
+	is_true(view, @"scrollTo(0, 0)");
 
 	[board clearContents];
 	if (saved)
@@ -960,6 +1021,7 @@ static void run_tests(void)
 	test_find(view);
 	first_view = view;
 	view = open_document(second);
+	test_find_far(view);
 	test_panels(first_view, view, folder);
 	test_links(view, other);
 	test_title_bar(view);

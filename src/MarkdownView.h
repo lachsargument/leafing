@@ -12,4 +12,7 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* Relative links and images resolve against fileURL. */
 - (void)showMarkdown:(NSString *)markdown fileURL:(NSURL *)fileURL;
 
+/* Takes what the find bar showed off the page. */
+- (void)hideFindMatches;
+
 @end
