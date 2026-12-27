@@ -5,20 +5,19 @@
 <h1 align="center">Leafing</h1>
 
 <p align="center">A native, read-only GitHub Flavored Markdown viewer for macOS.</p>
-<p align="center">Built with AppKit, WKWebView, and cmark-gfm.</p>
 
 ## Features
 
 - Renders GitHub Flavored Markdown.
 - Uses GitHub's stylesheet.
 - Highlights fenced code blocks.
+- Renders math written in LaTeX, as GitHub does.
 - Reloads modified files automatically.
 - Previews Markdown files in Finder when you press the space bar.
 - Includes Find bar (`⌘F`), floating Window List (`⌥⌘L`), and File Tree (`⌥⌘T`)
 
 ### Not supported yet
 
-- Math
 - Mermaid diagrams
 - Emoji shortcodes such as `:tada:`
 
