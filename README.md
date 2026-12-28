@@ -83,14 +83,15 @@ If another app still shows the preview:
 You need:
 
 - macOS 12 or later
-- Command Line Tools for Xcode
+- Command Line Tools for Xcode (`xcode-select --install`)
 
-You don't need the Xcode app or an internet connection.
+Clone this repository. Compile and install:
 
 ```sh
-xcode-select --install   # if you do not have the Command Line Tools
+git clone https://github.com/lachsargument/leafing.git
+cd leafing
 make
-make install             # copy Leafing.app to /Applications
+make install  # copy Leafing.app to /Applications
 ```
 
 ## License
