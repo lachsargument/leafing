@@ -11,15 +11,12 @@
 - Renders GitHub Flavored Markdown.
 - Uses GitHub's stylesheet.
 - Highlights fenced code blocks.
-- Renders math written in LaTeX, as GitHub does.
+- Renders math written in LaTeX.
 - Reloads modified files automatically.
 - Previews Markdown files in Finder when you press the space bar.
-- Includes Find bar (`⌘F`), floating Window List (`⌥⌘L`), and File Tree (`⌥⌘T`)
-
-### Not supported yet
-
-- Mermaid diagrams
-- Emoji shortcodes such as `:tada:`
+- Find bar `⌘F`
+- Window List `⌥⌘L`
+- File Tree `⌥⌘T`
 
 ### Security
 
@@ -28,27 +25,37 @@
 - Remote images and media still load.
 - Reveals non-Markdown local file links in Finder (instead of opening them).
 
+### Not supported yet
+
+- Mermaid diagrams
+- Emoji shortcodes such as `:tada:`
+
 ## Install
 
 You need:
 
 - macOS 12 or later
 
-Download the universal binary from [GitHub Release](https://github.com/lachsargument/leafing/releases/latest).
-
-Open the `.dmg` file and drag *Leafing.app* to *Applications*.
-
-Release builds are not notarized by Apple, so macOS blocks them the first time.
-Either [build from source](#build), which avoids this, or allow the app once:
-
-1. Open *Leafing.app* and dismiss the warning.
-2. Go to *System Settings* > *Privacy & Security* and click *"Open Anyway"*.
-
-Or run this command in Terminal:
+### Homebrew
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Leafing.app
+brew install --cask lachsargument/tap/leafing
 ```
+
+### Manual
+
+- Download from
+    [GitHub Release](https://github.com/lachsargument/leafing/releases/latest)
+    (universal build).
+- Open the `.dmg` file and drag Leafing.app to Applications.
+
+### Gatekeeper
+
+The prebuilt app is not notarized by Apple, so macOS may refuse to open it.
+Either [build from source](#build), which avoids this, or allow the app once:
+
+1. Open Leafing.app and dismiss the warning.
+2. Go to System Settings > Privacy & Security and click "Open Anyway".
 
 ## Usage
 
@@ -57,18 +64,18 @@ xattr -dr com.apple.quarantine /Applications/Leafing.app
 To open Markdown files with Leafing by default:
 
 1. Right-click a Markdown file in Finder.
-2. Choose *Get Info*.
-3. Pick *Leafing.app* under *"Open with"*.
-4. Click *"Change All…"*.
+2. Choose Get Info.
+3. Pick Leafing.app under "Open with".
+4. Click "Change All…".
 
 ### Preview in Finder
 
-Open *Leafing.app* once. Then select a Markdown file in Finder and press the space
+Open Leafing.app once. Then select a Markdown file in Finder and press the space
 bar. You will see the preview. Web links do not open in the preview.
 
 If another app still shows the preview:
 
-1. Go to *System Settings* > *General* > *Login Items & Extensions* > *Quick Look*.
+1. Go to System Settings > General > Login Items & Extensions > Quick Look.
 2. Turn that app off.
 
 ## Build
@@ -85,8 +92,6 @@ xcode-select --install   # if you do not have the Command Line Tools
 make
 make install             # copy Leafing.app to /Applications
 ```
-
-Use `make install INSTALL_DIR=~/Applications` to install somewhere else.
 
 ## License
 
