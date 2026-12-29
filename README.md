@@ -50,7 +50,7 @@ brew install --cask lachsargument/tap/leafing
 To upgrade:
 
 ```sh
-brew upgrade --cask leafing  # to upgrade
+brew upgrade --cask leafing
 ```
 
 ### Manual
