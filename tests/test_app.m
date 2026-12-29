@@ -402,8 +402,6 @@ static void test_shortcuts(void)
 		}
 	expect("window list shortcut",
 	       [menu_item(@"Window List").keyEquivalent isEqual:@"l"]);
-	expect("file tree shortcut",
-	       [menu_item(@"File Tree").keyEquivalent isEqual:@"t"]);
 }
 
 /* AppKit adds this menu while launching, so a second one is easy to miss. */
@@ -457,8 +455,6 @@ static void test_custom_shortcuts(void)
 			      defer:NO];
 	ShortcutField *field = [[ShortcutField alloc]
 		initWithDefaultsKey:WindowListShortcutKey];
-	ShortcutField *second =
-		[[ShortcutField alloc] initWithDefaultsKey:FileTreeShortcutKey];
 	NSSearchFieldCell *cell = field.cell;
 	NSEvent *keys = key_down(command | NSEventModifierFlagOption, 40);
 	NSString *letter =
@@ -467,9 +463,7 @@ static void test_custom_shortcuts(void)
 	NSRect box;
 
 	field.frame = NSMakeRect(20, 60, 150, 22);
-	second.frame = NSMakeRect(20, 20, 150, 22);
 	[window.contentView addSubview:field];
-	[window.contentView addSubview:second];
 
 	expect("shift from an upper case letter",
 	       [shortcut_of(menu_item(@"Redo")) isEqual:@"$@z"]);
@@ -491,15 +485,20 @@ static void test_custom_shortcuts(void)
 					       stringByAppendingString:
 						       letter.uppercaseString]]);
 
-	[window makeFirstResponder:second];
-	[second performSelector:@selector(record:) withObject:keys];
+	/* the key of W on US keyboards, which gives ⌘W, ⌘Z or ⌘, elsewhere */
+	[window makeFirstResponder:field];
+	[field performSelector:@selector(record:)
+		    withObject:key_down(command, 13)];
 	expect("shortcut in use refused",
-	       [second.placeholderString isEqual:@"Used by Window List"] &&
-		       [shortcut_of(menu_item(@"File Tree")) isEqual:@"~@t"]);
-	[second performSelector:@selector(record:) withObject:key_down(0, 53)];
+	       [field.placeholderString hasPrefix:@"Used by "] &&
+		       [shortcut_of(list) isEqual:wanted]);
+	[field performSelector:@selector(record:) withObject:key_down(0, 53)];
 	expect("escape cancels",
-	       window.firstResponder != second &&
-		       [second.stringValue isEqual:@"\u2325\u2318T"]);
+	       window.firstResponder != field &&
+		       [field.stringValue
+			       isEqual:[@"\u2325\u2318"
+					       stringByAppendingString:
+						       letter.uppercaseString]]);
 
 	[window makeFirstResponder:field];
 	[field performSelector:@selector(record:) withObject:key_down(0, 51)];
@@ -681,8 +680,12 @@ static NSString *rows(NSTableView *table)
 		NSMutableArray *labels = [NSMutableArray new];
 		NSString *mark = table.selectedRow == row ? @">" : @"";
 
-		add_labels([table viewAtColumn:0 row:row makeIfNecessary:YES],
-			   labels);
+		for (NSInteger column = 0; column < table.numberOfColumns;
+		     column++)
+			add_labels([table viewAtColumn:column
+						       row:row
+					   makeIfNecessary:YES],
+				   labels);
 		[titles addObject:[mark stringByAppendingString:
 						  [labels componentsJoinedByString:
 								  @" "]]];
@@ -710,125 +713,64 @@ static void expect_square(NSButton *button)
 		       size.height == button.intrinsicContentSize.height);
 }
 
-static void check_hover(NSView *cell)
-{
-	NSButton *button = find_view(cell, NSButton.class);
-	NSEvent *event = [NSApp currentEvent];
-
-	[cell layoutSubtreeIfNeeded];
-	expect_square(button);
-	[cell mouseEntered:event];
-	expect("close button shown below the pointer", button.alphaValue == 1);
-	[cell mouseExited:event];
-	expect("close button hidden away from the pointer",
-	       button.alphaValue == 0);
-}
-
 static NSDocument *document_for(WKWebView *view)
 {
 	return view.window.windowController.document;
 }
 
-static void test_filter(FileTreePanel *tree, NSOutlineView *outline)
+static NSButton *button_named(NSView *view, NSString *name)
 {
-	NSSearchField *filter =
-		find_view(tree.contentView, NSSearchField.class);
+	NSButton *found = [view isKindOfClass:NSButton.class] &&
+					  [view.toolTip isEqual:name] ?
+				  (NSButton *)view :
+				  nil;
 
-	/* matches come from folders that were never opened, too */
-	filter.stringValue = @"E";
-	[filter sendAction:filter.action to:filter.target];
-	expect("filter results", wait_until(^{
-		       return [rows(outline)
-			       isEqual:@"first file.md docs|"
-					"other one.md docs|"
-					"second.md docs|deep.md sub"];
-	       }));
-	filter.stringValue = @"DEEP";
-	[filter sendAction:filter.action to:filter.target];
-	expect("narrower filter", wait_until(^{
-		       return [rows(outline) isEqual:@"deep.md sub"];
-	       }));
-	expect("path below the root on hover",
-	       [[[outline viewAtColumn:0 row:0
-		       makeIfNecessary:YES] toolTip] isEqual:@"sub/deep.md"]);
-	[tree performSelector:@selector(showCurrent)];
-	expect("filter cleared", !filter.stringValue.length);
-	expect_rows(outline, @"sub|first file.md|other one.md|>second.md");
+	for (NSView *child in view.subviews)
+		found = found ? found : button_named(child, name);
+	return found;
 }
 
-static void test_panels(WKWebView *first, WKWebView *second, NSURL *folder)
+static void search_for(NSSearchField *search, NSString *text)
 {
-	NSFileManager *files = NSFileManager.defaultManager;
+	search.stringValue = text;
+	[search sendAction:search.action to:search.target];
+}
+
+static void test_window_list(WKWebView *second, NSURL *folder)
+{
 	WindowListPanel *list = [WindowListPanel new];
-	FileTreePanel *tree = [FileTreePanel new];
-	NSTableView *table = find_view(list.contentView, NSTableView.class);
-	NSOutlineView *outline =
-		find_view(tree.contentView, NSOutlineView.class);
+	NSView *content = list.contentView;
+	NSTableView *table = find_view(content, NSTableView.class);
+	NSSearchField *search = find_view(content, NSSearchField.class);
+	NSButton *reveal = button_named(content, @"Show in Finder");
+	NSButton *close = button_named(content, @"Close");
 	NSURL *sub = [folder URLByAppendingPathComponent:@"sub"];
 	NSURL *deep = [sub URLByAppendingPathComponent:@"deep.md"];
-	WKWebView *inner;
-	NSPopUpButton *folders;
-	NSView *bar;
 
 	[list updateForDocument:document_for(second)];
 	expect_rows(table, @"first file.md docs|>second.md docs");
-	[tree updateForDocument:document_for(second)];
-	expect_rows(outline, @"first file.md|other one.md|>second.md");
+	[content layoutSubtreeIfNeeded];
+	expect_square(close);
 
-	[files createDirectoryAtURL:sub
-		withIntermediateDirectories:NO
-				 attributes:nil
-				      error:NULL];
+	[NSFileManager.defaultManager createDirectoryAtURL:sub
+			       withIntermediateDirectories:NO
+						attributes:nil
+						     error:NULL];
 	write_text(@"# Deep\n", deep, NO);
-	[tree updateForDocument:document_for(first)];
-	expect_rows(outline, @"sub|>first file.md|other one.md|second.md");
+	open_document(deep);
+	/* names and folders, in any case */
+	search_for(search, @"SEC");
+	expect_rows(table, @"second.md docs");
+	search_for(search, @"sub");
+	expect_rows(table, @"deep.md sub");
+	expect("nothing to close", !close.enabled && !reveal.enabled);
+	search_for(search, @"");
+	expect_rows(table, @"first file.md docs|second.md docs|deep.md sub");
 
-	/* a file further down keeps the root and expands its folders */
-	inner = open_document(deep);
-	[tree updateForDocument:document_for(inner)];
-	expect_rows(outline,
-		    @"sub|>deep.md|first file.md|other one.md|second.md");
-	[tree updateForDocument:document_for(first)];
-	expect_rows(outline,
-		    @"sub|deep.md|>first file.md|other one.md|second.md");
-
-	[tree.contentView layoutSubtreeIfNeeded];
-	folders = find_view(tree.contentView, NSPopUpButton.class);
-	expect("folder menu stays inside the panel",
-	       NSContainsRect(NSInsetRect(tree.contentView.bounds, 4, 0),
-			      [folders convertRect:folders.bounds
-					    toView:tree.contentView]));
-
-	/* the last view of the panel is the bar with the filter */
-	bar = ((NSStackView *)tree.contentView).arrangedSubviews.lastObject;
-	expect_square(((NSStackView *)bar).arrangedSubviews.lastObject);
-
-	/* choosing the parent folder shows it with this one inside */
-	expect("folder menu",
-	       [folders.titleOfSelectedItem isEqualToString:@"docs"]);
-	[folders.menu performActionForItemAtIndex:1];
-	expect_rows(outline, @"docs|sub|>first file.md|other one.md|second.md");
-
-	/* going into a folder lasts until another document comes up */
-	[tree performSelector:@selector(openNode:)
-		   withObject:[outline itemAtRow:1]];
-	expect_rows(outline, @"deep.md");
-	[tree updateForDocument:document_for(first)];
-	expect_rows(outline, @"deep.md");
-	[tree updateForDocument:document_for(second)];
-	expect_rows(outline, @"sub|first file.md|other one.md|>second.md");
-
-	test_filter(tree, outline);
-	[tree updateForDocument:document_for(second)];
-	write_text(@"", [folder URLByAppendingPathComponent:@"a new.md"], NO);
-	[tree updateForDocument:document_for(second)];
-	expect_rows(outline,
-		    @"sub|a new.md|first file.md|other one.md|>second.md");
-
-	[list updateForDocument:document_for(second)];
-	check_hover([table viewAtColumn:0 row:0 makeIfNecessary:YES]);
-	[(NSButton *)find_view([table viewAtColumn:0 row:2 makeIfNecessary:YES],
-			       NSButton.class) performClick:nil];
+	[table selectRowIndexes:[NSIndexSet indexSetWithIndex:2]
+		byExtendingSelection:NO];
+	expect("something to close", close.enabled && reveal.enabled);
+	[close performClick:nil];
 	[list updateForDocument:nil];
 	expect_rows(table, @"first file.md docs|second.md docs");
 }
@@ -1080,7 +1022,7 @@ static void run_tests(void)
 	NSString *tall = [@"" stringByPaddingToLength:4000
 					   withString:@"line\n\n"
 				      startingAtIndex:0];
-	WKWebView *view, *first_view;
+	WKWebView *view;
 
 	[files createDirectoryAtURL:folder
 		withIntermediateDirectories:YES
@@ -1109,10 +1051,9 @@ static void run_tests(void)
 	test_open_recent();
 	test_custom_shortcuts();
 	test_find(view);
-	first_view = view;
 	view = open_document(second);
 	test_find_far(view);
-	test_panels(first_view, view, folder);
+	test_window_list(view, folder);
 	test_links(view, other);
 	test_title_bar(view);
 	test_font_list(view);

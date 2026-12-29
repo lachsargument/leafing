@@ -7,9 +7,7 @@
 @implementation AppDelegate {
 	SettingsController *_settings;
 	WindowListPanel *_windowList;
-	FileTreePanel *_fileTree;
 	NSMenuItem *_windowListItem;
-	NSMenuItem *_fileTreeItem;
 }
 
 /*
@@ -145,9 +143,6 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 	_windowListItem = [menu addItemWithTitle:@"Window List"
 					  action:@selector(toggleWindowList:)
 				   keyEquivalent:@""];
-	_fileTreeItem = [menu addItemWithTitle:@"File Tree"
-					action:@selector(toggleFileTree:)
-				 keyEquivalent:@""];
 	NSApp.windowsMenu = menu;
 }
 
@@ -170,8 +165,6 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 
 	set_shortcut(_windowListItem,
 		     [defaults stringForKey:WindowListShortcutKey]);
-	set_shortcut(_fileTreeItem,
-		     [defaults stringForKey:FileTreeShortcutKey]);
 }
 
 /* There are no new documents to create, so offer to open one instead. */
@@ -203,20 +196,10 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 	[_windowList toggle];
 }
 
-- (void)toggleFileTree:(id)sender
-{
-	(void)sender;
-	if (!_fileTree)
-		_fileTree = [FileTreePanel new];
-	[_fileTree toggle];
-}
-
 - (BOOL)validateMenuItem:(NSMenuItem *)item
 {
 	if (item.action == @selector(toggleWindowList:))
 		item.state = _windowList.visible;
-	else if (item.action == @selector(toggleFileTree:))
-		item.state = _fileTree.visible;
 	return YES;
 }
 

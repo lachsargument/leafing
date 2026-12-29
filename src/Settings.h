@@ -10,7 +10,6 @@ extern NSString *const FontSizeKey;
 extern NSString *const MaxWidthKey;
 /* see Shortcut.h for the format */
 extern NSString *const WindowListShortcutKey;
-extern NSString *const FileTreeShortcutKey;
 
 @interface SettingsController : NSWindowController
 

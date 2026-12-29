@@ -8,7 +8,6 @@ NSString *const CodeFontsKey = @"CodeFonts";
 NSString *const FontSizeKey = @"FontSize";
 NSString *const MaxWidthKey = @"MaxWidth";
 NSString *const WindowListShortcutKey = @"WindowListShortcut";
-NSString *const FileTreeShortcutKey = @"FileTreeShortcut";
 
 static const double min_font_size = 9;
 static const double max_font_size = 48;
@@ -24,7 +23,6 @@ static const CGFloat control_width = 320;
 		FontSizeKey: @16,
 		MaxWidthKey: @980,
 		WindowListShortcutKey: @"~@l",
-		FileTreeShortcutKey: @"~@t",
 	};
 
 	[NSUserDefaults.standardUserDefaults registerDefaults:initial];
@@ -127,11 +125,6 @@ static NSView *width_field(void)
 			label(@"Window List shortcut:"),
 			[[ShortcutField alloc]
 				initWithDefaultsKey:WindowListShortcutKey]
-		],
-		@[
-			label(@"File Tree shortcut:"),
-			[[ShortcutField alloc]
-				initWithDefaultsKey:FileTreeShortcutKey]
 		],
 		@[line],
 		@[reset],
