@@ -245,8 +245,9 @@ function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   style.maxWidth = `${MaxWidth}px`;
 }
 
-// Images load after the text, and an export waits for them, broken or not.
-function imagesLoaded() {
+// Images load after the text, and the PDF waits for them, broken or not.
+function preparePDF() {
+  document.documentElement.classList.add('pdf');
   const images = [...document.images];
   return Promise.all(images.map(image => image.decode().catch(() => {})));
 }

@@ -279,11 +279,20 @@ static void test_pdf(WKWebView *view, NSURL *url)
 	expect("PDF is one page", pdf.pageCount == 1);
 	expect("PDF is as wide as the window",
 	       NSWidth(pdf.bounds) == NSWidth(view.bounds));
+	/* The window lays the page out as the PDF does once it has the class. */
+	expect("code scrolls in the window",
+	       is_true(view, @"document.querySelector('pre').scrollWidth > "
+			      "document.querySelector('pre').clientWidth"));
+	is_true(view, @"document.documentElement.classList.add('pdf')");
+	expect("code wraps in the PDF",
+	       is_true(view, @"document.querySelector('pre').scrollWidth <= "
+			      "document.querySelector('pre').clientWidth"));
 	expect("PDF holds the whole document",
 	       is_true(view,
 		       [NSString stringWithFormat:@"Math.abs(document.body"
 						   ".offsetHeight - %g) < 1",
 						  NSHeight(pdf.bounds)]));
+	is_true(view, @"document.documentElement.classList.remove('pdf')");
 	expect("PDF is light in Dark Mode",
 	       pdf_corner(pdf).brightnessComponent > .99);
 }

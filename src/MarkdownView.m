@@ -302,7 +302,7 @@ static WKUserScript *bundled_script(NSString *name)
 
 - (void)createPDF:(void (^)(NSData *, NSError *))done
 {
-	[self call:@"await imagesLoaded()"
+	[self call:@"await preparePDF()"
 		with:@{}
 		then:^(id result) {
 			(void)result;

@@ -118,6 +118,13 @@
   color: #000;
 }
 
+/* A PDF cannot scroll, so long code lines wrap there instead of being cut. */
+.pdf .markdown-body pre,
+.pdf .markdown-body pre > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* GitHub sets these on its math elements. */
 math-renderer.js-inline-math {
   display: inline-block;
