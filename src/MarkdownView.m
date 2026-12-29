@@ -126,6 +126,7 @@ static const NSUInteger MaxMatches = 1000;
 	NSUInteger _shownMatch;
 	NSString *_html;
 	NSURL *_fileURL;
+	NSString *_anchor;
 	BOOL _loadExpected;
 	BOOL _ready;
 }
@@ -382,6 +383,19 @@ static WKUserScript *bundled_script(NSString *name)
 			if (rendered)
 				rendered();
 		}];
+	if (_anchor)
+		[self showAnchor:_anchor];
+	_anchor = nil;
+}
+
+- (void)showAnchor:(NSString *)name
+{
+	/* A new window has no page yet, so render scrolls once it has. */
+	if (!_ready) {
+		_anchor = name;
+		return;
+	}
+	[self call:@"scrollToAnchor(name)" with:@{ @"name": name }];
 }
 
 - (void)applyStyle
@@ -463,6 +477,7 @@ static WKUserScript *bundled_script(NSString *name)
 	NSDocumentController *documents =
 		NSDocumentController.sharedDocumentController;
 	NSArray *external = @[@"http", @"https", @"mailto"];
+	NSString *anchor = url.fragment.stringByRemovingPercentEncoding;
 	NSURL *file;
 	NSString *type;
 
@@ -475,10 +490,7 @@ static WKUserScript *bundled_script(NSString *name)
 
 	file = [NSURL fileURLWithPath:url.path];
 	if ([file.path isEqualToString:_fileURL.path]) {
-		NSString *anchor = url.fragment.stringByRemovingPercentEncoding;
-
-		[self call:@"scrollToAnchor(name)"
-			with:@{ @"name": anchor ? anchor : @"" }];
+		[self showAnchor:anchor ? anchor : @""];
 		return;
 	}
 	if (![file checkResourceIsReachableAndReturnError:NULL]) {
@@ -488,7 +500,7 @@ static WKUserScript *bundled_script(NSString *name)
 
 	type = [documents typeForContentsOfURL:file error:NULL];
 	if (type && [documents documentClassForType:type]) {
-		[Document openFile:file];
+		[Document openFile:file anchor:anchor];
 		return;
 	}
 	/* Opening it could run a program the document's author picked. */

@@ -12,7 +12,7 @@
 	NSTextFinder *_finder;
 }
 
-+ (void)openFile:(NSURL *)url
++ (void)openFile:(NSURL *)url anchor:(NSString *)anchor
 {
 	[NSDocumentController.sharedDocumentController
 		openDocumentWithContentsOfURL:url
@@ -20,10 +20,12 @@
 			    completionHandler:^(NSDocument *document,
 						BOOL alreadyOpen,
 						NSError *error) {
-				    (void)document;
 				    (void)alreadyOpen;
 				    if (error)
 					    [NSApp presentError:error];
+				    else if (anchor)
+					    [((Document *)document)->_view
+						    showAnchor:anchor];
 			    }];
 }
 

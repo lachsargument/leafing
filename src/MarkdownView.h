@@ -12,6 +12,9 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* Relative links and images resolve against fileURL. */
 - (void)showMarkdown:(NSString *)markdown fileURL:(NSURL *)fileURL;
 
+/* Scrolls to the element with this id, or to the top if it is empty. */
+- (void)showAnchor:(NSString *)name;
+
 /* Takes what the find bar showed off the page. */
 - (void)hideFindMatches;
 

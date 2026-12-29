@@ -14,9 +14,9 @@
 - Renders math written in LaTeX.
 - Reloads modified files automatically.
 - Previews Markdown files in Finder when you press the space bar.
+- Exports Markdown files as PDF or HTML.
 - Find bar `⌘F`
 - Window List `⌥⌘L`
-- File Tree `⌥⌘T`
 
 ### Security
 

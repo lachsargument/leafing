@@ -946,6 +946,14 @@ static void test_links(WKWebView *view, NSURL *other)
 	}
 	check(view, @"view stays on its document",
 	      @"document.getElementById('jump')");
+	check(find_view(
+		      [documents documentForURL:other]
+			      .windowControllers.firstObject.window.contentView,
+		      WKWebView.class),
+	      @"link to a heading in another document",
+	      @"document.images[0].naturalHeight && (r => r.top >= 0 && "
+	      @"r.top < 50)(document.getElementById('far')"
+	      @".getBoundingClientRect())");
 }
 
 static NSError *prepare_preview(PreviewController *preview, NSURL *url)
@@ -1008,7 +1016,7 @@ static void run_tests(void)
 		 "Bad $\\frac{1}{$ here\n\n";
 	static NSString *const links =
 		@"<a id=jump href=\"#end\">jump</a> "
-		 "<a id=other href=\"other%20one.md\">other</a> `code`\n\n";
+		 "<a id=other href=\"other%20one.md#far\">other</a> `code`\n\n";
 	NSFileManager *files = NSFileManager.defaultManager;
 	NSURL *root = [[files.temporaryDirectory
 		URLByAppendingPathComponent:NSUUID.UUID.UUIDString]
@@ -1035,7 +1043,15 @@ static void run_tests(void)
 	write_text(sample, first, NO);
 	write_text([NSString stringWithFormat:@"%@%@\n\n# End\n", links, tall],
 		   second, NO);
-	write_text(@"# Other\n", other, NO);
+	/* The image loads after the first scroll and pushes the heading down. */
+	write_text(@"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" "
+		   @"height=\"3000\"/>",
+		   [folder URLByAppendingPathComponent:@"tall.svg"], NO);
+	write_text(
+		[NSString
+			stringWithFormat:@"<img src=\"tall.svg\">\n\n# Far\n\n%@",
+					 tall],
+		other, NO);
 
 	view = open_document(first);
 	test_rendering(view);

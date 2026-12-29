@@ -289,11 +289,24 @@ function exportPage(title, css, images) {
   return `<!doctype html>\n${page.documentElement.outerHTML}\n`;
 }
 
-function scrollToAnchor(name) {
+async function scrollToAnchor(name) {
   const target = name
     ? document.getElementById(name)
     : document.documentElement;
-  target?.scrollIntoView();
+  if (!target) return;
+  target.scrollIntoView();
+  // Images above the target push it down as they load, which happens after
+  // a link opens a new window.
+  const above = [...document.images].filter(
+    image =>
+      !image.complete &&
+      image.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  if (!above.length) return;
+  const y = scrollY;
+  await Promise.allSettled(above.map(image => image.decode()));
+  // unless the reader has scrolled in the meantime
+  if (scrollY === y) target.scrollIntoView();
 }
 
 // While the find bar shows a match, the selection is that match, which
