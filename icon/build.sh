@@ -54,12 +54,10 @@ panel_path() {
 	}'
 }
 
-# circle RADIUS: print a path for a circle around the lens center
 circle() {
 	echo "M$((CX - $1)) ${CY}a$1 $1 0 1 0 $((2 * $1)) 0a$1 $1 0 1 0 -$((2 * $1)) 0Z"
 }
 
-# stop RADIUS COLOR OPACITY: print a gradient stop at a distance from the center
 stop() {
 	echo "<stop offset=\"$(echo "scale=4; $1 / $R2" | bc)\"" \
 		"stop-color=\"$2\" stop-opacity=\"$3\"/>"
@@ -156,8 +154,6 @@ rsvg-convert "$TMP/center-rim.svg" -o "$ASSETS/center-rim.png"
 # The glass is one whole pane, not a ring, because the system rounds every edge
 # of a glass shape and the inner edge is meant to stay flat.
 echo "$SVG<path d=\"$(circle $R2)\" fill=\"#FFF\"/></svg>" >"$ASSETS/pane.svg"
-# Light and shade give the ring its volume: bright next to the frame, darker
-# farther out, and a thin bright line inside a thin dark one at the edge.
 cat >"$ASSETS/pane-shade.svg" <<EOF
 $SVG
   <defs>
@@ -213,13 +209,11 @@ $SVG
 </svg>
 EOF
 
-# draw_panel RADIUS OUT: draw the panel at twice the size
 draw_panel() {
 	echo "$SVG<path d=\"$(panel_path "$1")\" fill=\"#C8E6D5\"/></svg>" |
 		rsvg-convert -w 2048 -h 2048 -o "$2"
 }
 
-# disk MODE RADIUS IN OUT: keep (DstIn) or remove (DstOut) a disk at the lens
 disk() {
 	magick "$3" \( -size 1024x1024 xc:none -fill black \
 		-draw "circle $CX,$CY $CX,$((CY - $2))" \) \

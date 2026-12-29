@@ -30,7 +30,6 @@ NSButton *icon_button(NSString *symbol, NSString *title, id target, SEL action)
 	return button;
 }
 
-/* views side by side in the middle of the row */
 static NSTableCellView *stack_cell(NSArray<NSView *> *views)
 {
 	NSTableCellView *cell = [NSTableCellView new];
@@ -130,7 +129,6 @@ static BOOL matches(NSDocument *document, NSString *text)
 	table.allowsMultipleSelection = YES;
 	table.usesAutomaticRowHeights = NO;
 	table.rowHeight = 22;
-	/* rows from edge to edge in alternating colors, as in Finder */
 	table.style = NSTableViewStyleFullWidth;
 	table.usesAlternatingRowBackgroundColors = YES;
 	scroll.documentView = table;
@@ -185,7 +183,6 @@ static BOOL matches(NSDocument *document, NSString *text)
 	self.floatingPanel = YES;
 	self.becomesKeyOnlyIfNeeded = YES;
 	self.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
-	/* below the top left corner of the screen by default */
 	[self setFrameTopLeftPoint:NSMakePoint(NSMinX(screen) + 16,
 					       NSMaxY(screen) - 16)];
 	[self setFrameAutosaveName:self.title];

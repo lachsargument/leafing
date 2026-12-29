@@ -27,7 +27,6 @@ const ALERT_ICONS = {
   ],
 };
 
-// turn "> [!NOTE]" quotes into alerts
 function renderAlerts(article) {
   for (const quote of article.querySelectorAll('blockquote')) {
     const first = quote.firstElementChild;
@@ -55,7 +54,6 @@ function renderAlerts(article) {
   }
 }
 
-// give headings the ids GitHub links use
 function addHeadingIds(article) {
   const seen = new Map();
   for (const heading of article.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
@@ -252,7 +250,6 @@ function preparePDF() {
   return Promise.all(images.map(image => image.decode().catch(() => {})));
 }
 
-// local images by their full address, for an export to put inside the page
 function localImages() {
   const sources = [...document.images].map(image => image.src);
   return [...new Set(sources.filter(src => src.startsWith('file:')))];
@@ -336,7 +333,6 @@ function endFind() {
 // theirs, so it gets the usual color.
 addEventListener('mousedown', endFind);
 
-// tell the window when content starts or stops going below its title bar
 let scrolled;
 function reportScroll() {
   if (scrollY > 0 === scrolled) return;

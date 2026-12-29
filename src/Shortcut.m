@@ -199,7 +199,6 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 		[self finishRecording];
 }
 
-/* The clear button removes the shortcut, and other clicks start recording. */
 - (void)mouseDown:(NSEvent *)event
 {
 	NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];

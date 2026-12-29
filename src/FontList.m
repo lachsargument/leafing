@@ -81,7 +81,6 @@ static NSString *title_of(NSString *family)
 								  face:nil];
 }
 
-/* Finds an installed family by its own or its localized name. */
 static NSString *family_named(NSString *name)
 {
 	for (NSString *family in NSFontManager.sharedFontManager
@@ -178,7 +177,6 @@ static NSArray *saved_names(NSArray *names)
 	return fields;
 }
 
-/* the text of each row, typed or not yet saved */
 - (NSArray<NSString *> *)names
 {
 	return [self.fields valueForKey:@"stringValue"];
@@ -200,7 +198,6 @@ static NSArray *saved_names(NSArray *names)
 	return row;
 }
 
-/* Replaces all rows. An empty list shows that GitHub's fonts apply. */
 - (void)showNames:(NSArray *)names
 {
 	NSArray *rows = names.count ? @[] : @[_placeholder];

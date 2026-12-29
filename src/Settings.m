@@ -26,7 +26,6 @@ static const CGFloat control_width = 320;
 	};
 
 	[NSUserDefaults.standardUserDefaults registerDefaults:initial];
-	/* "Restore Defaults" resets to these. */
 	NSUserDefaultsController.sharedUserDefaultsController.initialValues =
 		initial;
 }

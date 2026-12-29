@@ -1,7 +1,3 @@
-/*
- * End-to-end check: opens real files through NSDocumentController and looks
- * at the page that results.
- */
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 #include <unistd.h>
@@ -153,7 +149,6 @@ static void test_rendering(WKWebView *view)
 	      @"!document.documentElement.dataset.ran");
 }
 
-/* A reload replaces the page content, which drops selection and scrolling. */
 static void test_idle(WKWebView *view)
 {
 	NSDate *end;
@@ -235,7 +230,6 @@ static void test_copy_button(WKWebView *view)
 	[board releaseGlobally];
 }
 
-/* the color at the top left of a PDF page */
 static NSColor *pdf_corner(NSPDFImageRep *pdf)
 {
 	NSRect page = pdf.bounds;
@@ -555,7 +549,6 @@ static NSMenuItem *find_item(NSTextFinderAction action)
 	return item;
 }
 
-/* whether the page paints the selection as the find bar's match */
 #define finding "document.documentElement.classList.contains('finding')"
 
 static void test_find(WKWebView *view)
@@ -619,7 +612,6 @@ static void test_find(WKWebView *view)
 		[board setString:saved forType:NSPasteboardTypeString];
 }
 
-/* The page scrolls to matches far away, and a new search starts on screen. */
 static void test_find_far(WKWebView *view)
 {
 	NSWindow *window = view.window;
@@ -641,7 +633,6 @@ static void test_find_far(WKWebView *view)
 		replacementRange:NSMakeRange(NSNotFound, 0)];
 	check(view, @"first match at the top",
 	      @"getSelection().toString() === 'lin' && scrollY === 0");
-	/* The one before the first is the last, at the bottom. */
 	send_find(document, menu_item(@"Find Previous"));
 	check(view, @"page scrolls to a match far down",
 	      @"(r => scrollY > 0 && r.top >= 0 && r.bottom <= innerHeight)"
@@ -670,7 +661,6 @@ static void add_labels(NSView *view, NSMutableArray *labels)
 		add_labels(child, labels);
 }
 
-/* All rows in one string, with ">" before the selected one. */
 static NSString *rows(NSTableView *table)
 {
 	NSMutableArray *titles = [NSMutableArray new];
@@ -758,7 +748,6 @@ static void test_window_list(WKWebView *second, NSURL *folder)
 						     error:NULL];
 	write_text(@"# Deep\n", deep, NO);
 	open_document(deep);
-	/* names and folders, in any case */
 	search_for(search, @"SEC");
 	expect_rows(table, @"second.md docs");
 	search_for(search, @"sub");
@@ -775,7 +764,6 @@ static void test_window_list(WKWebView *second, NSURL *folder)
 	expect_rows(table, @"first file.md docs|second.md docs");
 }
 
-/* the text of each font row, or "-" while the list shows GitHub's fonts */
 static NSString *font_rows(FontList *list)
 {
 	NSStackView *rows = list.arrangedSubviews.firstObject;
@@ -794,7 +782,6 @@ static NSStackView *font_row(FontList *list, NSUInteger index)
 		.arrangedSubviews[index];
 }
 
-/* types into the last row, as if key by key */
 static void type_font(FontList *list, NSString *name)
 {
 	NSStackView *rows = list.arrangedSubviews.firstObject;

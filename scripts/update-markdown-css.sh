@@ -1,5 +1,4 @@
 #!/bin/sh
-# Refresh resources/github-markdown.css from the styles github.com serves now.
 set -eu
 
 version=6.6.0
@@ -43,7 +42,6 @@ cd "$work"
 	node "$pkg/cli.js"
 } >"$work/out.css"
 
-# check the output before replacing the committed copy
 node - "$work/out.css" <<'JS'
 const css = require('fs').readFileSync(process.argv[2], 'utf8');
 const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));

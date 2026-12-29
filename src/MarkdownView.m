@@ -143,7 +143,6 @@ static NSString *bundled_text(NSString *name)
 	return text;
 }
 
-/* nil if the file is missing or its type is unknown */
 static NSString *data_url(NSURL *file)
 {
 	NSData *data = [NSData dataWithContentsOfURL:file];

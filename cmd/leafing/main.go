@@ -178,7 +178,6 @@ const page = `<!doctype html>
 <link rel="stylesheet" href="/%[3]s/_leafing/viewer.css">
 <base>
 <script nonce="%[2]s">
-// replaces the WKWebView bridge of the app
 window.webkit = {
   messageHandlers: {
     copy: {postMessage: text => navigator.clipboard.writeText(text)},

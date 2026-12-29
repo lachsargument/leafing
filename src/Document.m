@@ -109,7 +109,6 @@
 		  }];
 }
 
-/* Ask where to export, next to the document unless the user goes elsewhere. */
 - (void)exportAs:(UTType *)type then:(void (^)(NSURL *url))write
 {
 	NSSavePanel *panel = [NSSavePanel savePanel];
@@ -124,7 +123,6 @@
 		      }];
 }
 
-/* the file name without its extension */
 - (NSString *)title
 {
 	return self.fileURL.lastPathComponent.stringByDeletingPathExtension;

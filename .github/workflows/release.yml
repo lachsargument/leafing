@@ -1,4 +1,3 @@
-# Build the disk image for a published release and attach it.
 name: Release
 
 on:
