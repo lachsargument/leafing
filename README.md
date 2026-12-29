@@ -83,7 +83,13 @@ If another app still shows the preview:
 You need:
 
 - macOS 12 or later
-- Command Line Tools for Xcode (`xcode-select --install`)
+- Command Line Tools for Xcode
+
+If you do not have the Command Line Tools, install them first:
+
+```sh
+xcode-select --install
+```
 
 Clone this repository. Compile and install:
 
