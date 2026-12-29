@@ -6,6 +6,13 @@
 
 <p align="center">A native, read-only GitHub Flavored Markdown viewer for macOS.</p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/f2fc4d59-c1dc-4978-af05-0c3ddd006edf">
+    <img src="https://github.com/user-attachments/assets/28ae642c-f6d9-49c3-86c6-87f155d79c64" width="900" alt="Leafing windows showing math, an alert, a table, highlighted code and the Window List">
+  </picture>
+</p>
+
 ## Features
 
 - GitHub Flavored Markdown with GitHub's stylesheet
@@ -21,7 +28,7 @@
 
 - Page JavaScript disabled
 - Remote images and media do load
-- Non-Markdown file links shown in Finder
+- Links to non-Markdown files shown in Finder instead of being opened
 
 ### Not supported yet
 
@@ -38,6 +45,12 @@ You need:
 
 ```sh
 brew install --cask lachsargument/tap/leafing
+```
+
+To upgrade:
+
+```sh
+brew upgrade --cask leafing  # to upgrade
 ```
 
 ### Manual
