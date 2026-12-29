@@ -8,22 +8,14 @@
 
 ## Features
 
-- Renders GitHub Flavored Markdown.
-- Uses GitHub's stylesheet.
-- Highlights fenced code blocks.
-- Renders math written in LaTeX.
-- Reloads modified files automatically.
-- Previews Markdown files in Finder when you press the space bar.
-- Exports Markdown files as PDF or HTML.
-- Find bar `⌘F`
+- GitHub Flavored Markdown with GitHub's stylesheet
+- Syntax highlighting for fenced code blocks
+- LaTeX math rendering
+- Live reload when files change
+- Quick Look support in Finder
+- Export to PDF or HTML
+- Find `⌘F`
 - Window List `⌥⌘L`
-
-### Security
-
-- Page JavaScript is disabled.
-- Blocks frames, plugins, forms and remote stylesheets in raw HTML.
-- Remote images and media still load.
-- Reveals non-Markdown local file links in Finder (instead of opening them).
 
 ### Not supported yet
 
