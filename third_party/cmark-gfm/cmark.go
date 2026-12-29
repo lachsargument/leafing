@@ -1,8 +1,7 @@
-// Package cmark renders GitHub Flavored Markdown with the parser of the app,
-// so that the command line tool and the app agree on every document.
+// Package cmark renders GitHub Flavored Markdown with the parser of the app.
 //
-// cgo compiles only the C files in this directory, which is why the sources
-// of cmark lie flat here rather than in the folders of upstream.
+// cgo compiles only the C files in this directory, so the cmark sources lie
+// flat here instead of in the upstream folders.
 package cmark
 
 /*

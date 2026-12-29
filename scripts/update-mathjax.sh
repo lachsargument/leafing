@@ -2,9 +2,6 @@
 # Build resources/mathjax.js, which turns TeX into MathML the way github.com
 # does: the same MathJax version, TeX packages, limits and safe mode. The page
 # lays out the MathML itself, as on GitHub.
-#
-# Maintainers only. The result is committed so that building the app needs
-# neither Node nor a network connection.
 set -eu
 
 version=4.1.3

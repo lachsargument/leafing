@@ -1,9 +1,5 @@
 #!/bin/sh
 # Refresh resources/github-markdown.css from the styles github.com serves now.
-#
-# Maintainers only. The result is committed so that building the app needs
-# neither Node nor a network connection, and so that a GitHub redesign never
-# changes the app's look without someone reviewing the diff.
 set -eu
 
 version=6.6.0
@@ -26,7 +22,7 @@ patch --quiet "$pkg/index.js" <<'PATCH'
 @@ -338,5 +338,13 @@
  		});
  	}
- 
+
 +	for (const name of usedVariables) {
 +		for (const theme of [colors.shared, colors[light], colors[dark]]) {
 +			for (const [, next] of (theme?.[name] ?? '').matchAll(/var\((--[-\w]+)/g)) {

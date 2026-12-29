@@ -1,5 +1,4 @@
-// Package leafing holds the page files that the app and the command line
-// tool share, so that both render a document the same way.
+// Package leafing embeds the viewer page that the app and the command line tool share.
 package leafing
 
 import "embed"

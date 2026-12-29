@@ -11,8 +11,6 @@ import (
 	"testing"
 )
 
-// start serves a folder inside another one, which holds a file that must
-// stay out of reach.
 func start(t *testing.T) *httptest.Server {
 	t.Helper()
 	outer := t.TempDir()

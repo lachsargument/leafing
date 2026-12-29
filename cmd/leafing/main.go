@@ -1,5 +1,3 @@
-// Command leafing shows a Markdown file in the default browser
-
 package main
 
 import (
@@ -90,12 +88,10 @@ func openBrowser(page string) error {
 		return err
 	}
 	// reaps it, which would otherwise stay a zombie while this one serves
-	go cmd.Wait()
+	go func() { _ = cmd.Wait() }()
 	return nil
 }
 
-// server answers only for one folder, and only to whoever knows the token,
-// which is in the address it printed. Documents are untrusted.
 type server struct {
 	root  *os.Root
 	token string
@@ -113,8 +109,7 @@ var assets = map[string]string{
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// A web site can point a name of its own at 127.0.0.1, and its pages
-	// could then read from here, if the name was not checked.
+	// Block DNS rebinding: a site can point its own name at 127.0.0.1.
 	if r.Host != s.host {
 		http.Error(w, "wrong host", http.StatusForbidden)
 		return
@@ -132,7 +127,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	// The root keeps out paths with .. and links that lead outside.
 	f, err := s.root.Open(name)
 	if err != nil {
 		http.NotFound(w, r)
@@ -145,8 +139,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !isMarkdown(name) {
-		// An HTML or SVG file from the folder would otherwise run its
-		// scripts here, where they could read the other files.
+		// HTML or SVG would otherwise run scripts here that read the other files.
 		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		http.ServeContent(w, r, name, info.ModTime(), f)
@@ -166,20 +159,15 @@ func (s *server) servePage(w http.ResponseWriter, f io.Reader, title string) err
 	if err != nil {
 		return err
 	}
-	// Each page gets its own nonce, so only the scripts written here run,
-	// not those in a document or in another file of the folder.
 	nonce := rand.Text()
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+
 		"script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; "+
 		"img-src * data:; media-src *; base-uri 'self'; form-action 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	// An error here means that the browser went away.
 	fmt.Fprintf(w, page, html.EscapeString(title), nonce, s.token, body)
 	return nil
 }
 
-// page takes the title, the nonce, the token and the document. viewer.js
-// sets the base, and talks to the app through webkit.messageHandlers.
 const page = `<!doctype html>
 <html>
 <head>
@@ -190,8 +178,7 @@ const page = `<!doctype html>
 <link rel="stylesheet" href="/%[3]s/_leafing/viewer.css">
 <base>
 <script nonce="%[2]s">
-// In a browser, copying goes to the clipboard, and nobody needs to hear
-// about scrolling, which the app uses for its title bar.
+// replaces the WKWebView bridge of the app
 window.webkit = {
   messageHandlers: {
     copy: {postMessage: text => navigator.clipboard.writeText(text)},
