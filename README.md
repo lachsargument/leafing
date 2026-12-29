@@ -17,6 +17,12 @@
 - Find `⌘F`
 - Window List `⌥⌘L`
 
+### Security
+
+- Page JavaScript disabled
+- Remote images and media do load
+- Non-Markdown file links shown in Finder
+
 ### Not supported yet
 
 - Mermaid diagrams
