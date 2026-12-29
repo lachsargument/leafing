@@ -235,6 +235,59 @@ static void test_copy_button(WKWebView *view)
 	[board releaseGlobally];
 }
 
+/* the color at the top left of a PDF page */
+static NSColor *pdf_corner(NSPDFImageRep *pdf)
+{
+	NSRect page = pdf.bounds;
+	NSBitmapImageRep *pixel = [[NSBitmapImageRep alloc]
+		initWithBitmapDataPlanes:NULL
+			      pixelsWide:1
+			      pixelsHigh:1
+			   bitsPerSample:8
+			 samplesPerPixel:4
+				hasAlpha:YES
+				isPlanar:NO
+			  colorSpaceName:NSDeviceRGBColorSpace
+			     bytesPerRow:0
+			    bitsPerPixel:0];
+
+	[NSGraphicsContext saveGraphicsState];
+	NSGraphicsContext.currentContext =
+		[NSGraphicsContext graphicsContextWithBitmapImageRep:pixel];
+	[pdf drawInRect:NSOffsetRect(page, 0, 1 - NSHeight(page))];
+	[NSGraphicsContext restoreGraphicsState];
+	return [pixel colorAtX:0 y:0];
+}
+
+static void test_pdf(WKWebView *view, NSURL *url)
+{
+	Document *document = [NSDocumentController.sharedDocumentController
+		documentForURL:url];
+	NSURL *file = [url URLByAppendingPathExtension:@"pdf"];
+	__block NSData *data;
+	NSPDFImageRep *pdf;
+
+	NSApp.appearance =
+		[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+	[document writePDFToURL:file];
+	expect("PDF written", wait_until(^{
+		       data = [NSData dataWithContentsOfURL:file];
+		       return (BOOL)(data != nil);
+	       }));
+	NSApp.appearance = nil;
+	pdf = [NSPDFImageRep imageRepWithData:data];
+	expect("PDF is one page", pdf.pageCount == 1);
+	expect("PDF is as wide as the window",
+	       NSWidth(pdf.bounds) == NSWidth(view.bounds));
+	expect("PDF holds the whole document",
+	       is_true(view,
+		       [NSString stringWithFormat:@"Math.abs(document.body"
+						   ".offsetHeight - %g) < 1",
+						  NSHeight(pdf.bounds)]));
+	expect("PDF is light in Dark Mode",
+	       pdf_corner(pdf).brightnessComponent > .99);
+}
+
 static BOOL matches_page(WKWebView *view, NSColor *color)
 {
 	NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
@@ -1014,6 +1067,7 @@ static void run_tests(void)
 	write_text(sample, first, NO);
 	test_idle(view);
 	test_copy_button(view);
+	test_pdf(view, first);
 	test_edit_menu();
 	test_shortcuts();
 	test_open_recent();

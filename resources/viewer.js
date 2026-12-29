@@ -245,6 +245,12 @@ function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   style.maxWidth = `${MaxWidth}px`;
 }
 
+// Images load after the text, and an export waits for them, broken or not.
+function imagesLoaded() {
+  const images = [...document.images];
+  return Promise.all(images.map(image => image.decode().catch(() => {})));
+}
+
 function scrollToAnchor(name) {
   const target = name
     ? document.getElementById(name)

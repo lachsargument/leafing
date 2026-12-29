@@ -1,7 +1,10 @@
 #import "Document.h"
 
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+
 #import "FindContainer.h"
 #import "MarkdownView.h"
+#import "Settings.h"
 
 @implementation Document {
 	NSString *_markdown;
@@ -83,6 +86,50 @@
 	if (item.action == @selector(performTextFinderAction:))
 		return [_finder validateAction:item.tag];
 	return [super validateUserInterfaceItem:item];
+}
+
+/* NSDocument would print pages, but the export is one long page. */
+- (void)saveDocumentToPDF:(id)sender
+{
+	NSSavePanel *panel = [NSSavePanel savePanel];
+
+	(void)sender;
+	panel.allowedContentTypes = @[UTTypePDF];
+	panel.directoryURL = self.fileURL.URLByDeletingLastPathComponent;
+	panel.nameFieldStringValue =
+		self.fileURL.lastPathComponent.stringByDeletingPathExtension;
+	[panel beginSheetModalForWindow:self.windowForSheet
+		      completionHandler:^(NSModalResponse response) {
+			      if (response == NSModalResponseOK)
+				      [self writePDFToURL:panel.URL];
+		      }];
+}
+
+- (void)writePDFToURL:(NSURL *)url
+{
+	double width =
+		MIN(NSWidth(_view.bounds), [NSUserDefaults.standardUserDefaults
+						   doubleForKey:MaxWidthKey]);
+	MarkdownView *view =
+		[[MarkdownView alloc] initWithFrame:NSMakeRect(0, 0, width, 1)];
+	/*
+	 * Nothing else holds the view, so it holds itself through this block
+	 * until the PDF is written. Assigned directly, clang would warn.
+	 */
+	void (^render)(void) = ^{
+		[view createPDF:^(NSData *pdf, NSError *error) {
+			view.onRender = nil;
+			if (!pdf || ![pdf writeToURL:url
+					     options:NSDataWritingAtomic
+					       error:&error])
+				[self presentError:error];
+		}];
+	};
+
+	/* Paper is white, so the PDF is light even in Dark Mode. */
+	view.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+	view.onRender = render;
+	[view showMarkdown:_markdown fileURL:self.fileURL];
 }
 
 - (void)setFileURL:(NSURL *)fileURL

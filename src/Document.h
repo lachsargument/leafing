@@ -6,4 +6,7 @@
 /* Open a file in its own window, or bring that window to the front. */
 + (void)openFile:(NSURL *)url;
 
+/* Export as PDF without asking where. */
+- (void)writePDFToURL:(NSURL *)url;
+
 @end

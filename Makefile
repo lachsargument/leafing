@@ -24,7 +24,7 @@ INCLUDES := -Isrc -I$(CMARK)/src/include -I$(CMARK)/extensions/include
 WARNINGS := -Wall -Wextra -pedantic
 # -MP keeps the build working after a header is deleted.
 DEPFLAGS := -MMD -MP
-FRAMEWORKS := -framework Cocoa -framework WebKit
+FRAMEWORKS := -framework Cocoa -framework UniformTypeIdentifiers -framework WebKit
 
 APP_SRC := $(wildcard src/*.c src/*.m)
 CMARK_SRC := $(wildcard $(CMARK)/src/*.c $(CMARK)/extensions/*.c)

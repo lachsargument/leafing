@@ -280,6 +280,16 @@ static WKUserScript *bundled_script(NSString *name)
 	[self call:@"endFind()" with:@{}];
 }
 
+- (void)createPDF:(void (^)(NSData *, NSError *))done
+{
+	[self call:@"await imagesLoaded()"
+		with:@{}
+		then:^{
+			[self createPDFWithConfiguration:nil
+				       completionHandler:done];
+		}];
+}
+
 - (void)loadViewer
 {
 	NSURL *page = [NSBundle.mainBundle URLForResource:@"viewer"

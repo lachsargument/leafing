@@ -15,4 +15,7 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* Takes what the find bar showed off the page. */
 - (void)hideFindMatches;
 
+/* One page as long as the document, once its images have loaded. */
+- (void)createPDF:(void (^)(NSData *pdf, NSError *error))done;
+
 @end
