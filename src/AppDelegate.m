@@ -83,6 +83,9 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 	[menu addItemWithTitle:@"Export as PDF…"
 			action:@selector(saveDocumentToPDF:)
 		 keyEquivalent:@""];
+	[menu addItemWithTitle:@"Export as HTML…"
+			action:@selector(exportHTML:)
+		 keyEquivalent:@""];
 
 	/* Documents are read-only, but text fields need the editing items. */
 	menu = add_menu(@"Edit");

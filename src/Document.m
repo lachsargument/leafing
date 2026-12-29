@@ -91,18 +91,55 @@
 /* NSDocument would print pages, but the export is one long page. */
 - (void)saveDocumentToPDF:(id)sender
 {
+	(void)sender;
+	[self exportAs:UTTypePDF
+		  then:^(NSURL *url) {
+			  [self writePDFToURL:url];
+		  }];
+}
+
+- (void)exportHTML:(id)sender
+{
+	(void)sender;
+	[self exportAs:UTTypeHTML
+		  then:^(NSURL *url) {
+			  [self writeHTMLToURL:url];
+		  }];
+}
+
+/* Ask where to export, next to the document unless the user goes elsewhere. */
+- (void)exportAs:(UTType *)type then:(void (^)(NSURL *url))write
+{
 	NSSavePanel *panel = [NSSavePanel savePanel];
 
-	(void)sender;
-	panel.allowedContentTypes = @[UTTypePDF];
+	panel.allowedContentTypes = @[type];
 	panel.directoryURL = self.fileURL.URLByDeletingLastPathComponent;
-	panel.nameFieldStringValue =
-		self.fileURL.lastPathComponent.stringByDeletingPathExtension;
+	panel.nameFieldStringValue = self.title;
 	[panel beginSheetModalForWindow:self.windowForSheet
 		      completionHandler:^(NSModalResponse response) {
 			      if (response == NSModalResponseOK)
-				      [self writePDFToURL:panel.URL];
+				      write(panel.URL);
 		      }];
+}
+
+/* the file name without its extension */
+- (NSString *)title
+{
+	return self.fileURL.lastPathComponent.stringByDeletingPathExtension;
+}
+
+- (void)writeHTMLToURL:(NSURL *)url
+{
+	[_view createHTML:self.title
+		     then:^(NSString *html) {
+			     NSError *error;
+
+			     if (![html writeToURL:url
+					 atomically:YES
+					   encoding:NSUTF8StringEncoding
+					      error:&error])
+				     [self presentError:error];
+		     }];
 }
 
 - (void)writePDFToURL:(NSURL *)url

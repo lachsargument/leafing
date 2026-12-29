@@ -288,6 +288,32 @@ static void test_pdf(WKWebView *view, NSURL *url)
 	       pdf_corner(pdf).brightnessComponent > .99);
 }
 
+static void test_html(NSURL *url)
+{
+	Document *document = [NSDocumentController.sharedDocumentController
+		documentForURL:url];
+	NSURL *file = [url URLByAppendingPathExtension:@"html"];
+	__block NSString *html;
+
+	[document writeHTMLToURL:file];
+	expect("HTML written", wait_until(^{
+		       html = [NSString
+			       stringWithContentsOfURL:file
+					      encoding:NSUTF8StringEncoding
+						 error:NULL];
+		       return (BOOL)(html != nil);
+	       }));
+	expect("HTML titled after the file",
+	       [html containsString:@"<title>first file</title>"]);
+	expect("HTML has the styles", [html containsString:@".markdown-alert"]);
+	expect("HTML blocks scripts",
+	       [html containsString:@"content=\"default-src 'none'"]);
+	expect("HTML holds both local images",
+	       [html componentsSeparatedByString:@"src=\"data:image/png;"]
+			       .count == 3);
+	expect("HTML has no copy buttons", ![html containsString:@"<button"]);
+}
+
 static BOOL matches_page(WKWebView *view, NSColor *color)
 {
 	NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
@@ -1068,6 +1094,7 @@ static void run_tests(void)
 	test_idle(view);
 	test_copy_button(view);
 	test_pdf(view, first);
+	test_html(first);
 	test_edit_menu();
 	test_shortcuts();
 	test_open_recent();

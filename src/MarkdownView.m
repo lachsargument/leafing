@@ -1,5 +1,7 @@
 #import "MarkdownView.h"
 
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+
 #import "Document.h"
 #import "Settings.h"
 #include "markdown.h"
@@ -128,18 +130,36 @@ static const NSUInteger MaxMatches = 1000;
 	BOOL _ready;
 }
 
-static WKUserScript *bundled_script(NSString *name)
+static NSString *bundled_text(NSString *name)
 {
 	NSURL *url = [NSBundle.mainBundle URLForResource:name
-					   withExtension:@"js"];
-	NSString *source = [NSString
-		stringWithContentsOfURL:url
-			       encoding:NSUTF8StringEncoding
-				  error:NULL];
+					   withExtension:nil];
+	NSString *text = [NSString stringWithContentsOfURL:url
+						  encoding:NSUTF8StringEncoding
+						     error:NULL];
 
-	NSCAssert(source, @"missing resource %@.js", name);
+	NSCAssert(text, @"missing resource %@", name);
+	return text;
+}
+
+/* nil if the file is missing or its type is unknown */
+static NSString *data_url(NSURL *file)
+{
+	NSData *data = [NSData dataWithContentsOfURL:file];
+	UTType *type = [UTType typeWithFilenameExtension:file.pathExtension];
+
+	if (!data || !type.preferredMIMEType)
+		return nil;
+	return [NSString
+		stringWithFormat:@"data:%@;base64,%@", type.preferredMIMEType,
+				 [data base64EncodedStringWithOptions:0]];
+}
+
+static WKUserScript *bundled_script(NSString *name)
+{
 	return [[WKUserScript alloc]
-		  initWithSource:source
+		  initWithSource:bundled_text(
+					 [name stringByAppendingString:@".js"])
 		   injectionTime:WKUserScriptInjectionTimeAtDocumentEnd
 		forMainFrameOnly:YES
 		  inContentWorld:WKContentWorld.defaultClientWorld];
@@ -284,9 +304,33 @@ static WKUserScript *bundled_script(NSString *name)
 {
 	[self call:@"await imagesLoaded()"
 		with:@{}
-		then:^{
+		then:^(id result) {
+			(void)result;
 			[self createPDFWithConfiguration:nil
 				       completionHandler:done];
+		}];
+}
+
+- (void)createHTML:(NSString *)title then:(void (^)(NSString *))done
+{
+	NSString *css = [bundled_text(@"github-markdown.css")
+		stringByAppendingString:bundled_text(@"viewer.css")];
+
+	[self call:@"return localImages()"
+		with:@{}
+		then:^(NSArray *sources) {
+			NSMutableDictionary *images = [NSMutableDictionary new];
+
+			for (NSString *source in sources)
+				images[source] =
+					data_url([NSURL URLWithString:source]);
+			[self call:@"return exportPage(title, css, images)"
+				with:@{
+					@"title": title,
+					@"css": css,
+					@"images": images,
+				}
+				then:done];
 		}];
 }
 
@@ -324,6 +368,8 @@ static WKUserScript *bundled_script(NSString *name)
 
 - (void)render
 {
+	void (^rendered)(void) = self.onRender;
+
 	if (!_ready || !_html)
 		return;
 	[self call:@"render(html, base)"
@@ -331,7 +377,11 @@ static WKUserScript *bundled_script(NSString *name)
 			@"html": _html,
 			@"base": _fileURL.absoluteString,
 		}
-		then:self.onRender];
+		then:^(id result) {
+			(void)result;
+			if (rendered)
+				rendered();
+		}];
 }
 
 - (void)applyStyle
@@ -361,18 +411,17 @@ static WKUserScript *bundled_script(NSString *name)
 
 - (void)call:(NSString *)script
 	with:(NSDictionary *)arguments
-	then:(void (^)(void))done
+	then:(void (^)(id result))done
 {
 	[self callAsyncJavaScript:script
 			arguments:arguments
 			  inFrame:nil
 		   inContentWorld:WKContentWorld.defaultClientWorld
 		completionHandler:^(id result, NSError *error) {
-			(void)result;
 			if (error)
 				NSLog(@"%@ failed: %@", script, error);
 			if (done)
-				done();
+				done(result);
 		}];
 }
 

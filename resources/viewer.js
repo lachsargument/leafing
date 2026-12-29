@@ -251,6 +251,43 @@ function imagesLoaded() {
   return Promise.all(images.map(image => image.decode().catch(() => {})));
 }
 
+// local images by their full address, for an export to put inside the page
+function localImages() {
+  const sources = [...document.images].map(image => image.src);
+  return [...new Set(sources.filter(src => src.startsWith('file:')))];
+}
+
+// Documents are untrusted, so the exported page blocks scripts as the viewer
+// does. The copy buttons need scripts, so they go.
+function exportPage(title, css, images) {
+  const body = document.body.cloneNode(true);
+  for (const button of body.querySelectorAll('.copy-button')) button.remove();
+  // Images left out keep their relative paths, which name no folders.
+  for (const image of body.querySelectorAll('img')) {
+    const data = images[image.src];
+    if (data) image.src = data;
+  }
+
+  const page = document.implementation.createHTMLDocument(title);
+  const charset = page.createElement('meta');
+  charset.setAttribute('charset', 'utf-8');
+  const policy = page.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content = [
+    "default-src 'none'",
+    'img-src * data:',
+    'media-src *',
+    "style-src 'unsafe-inline'",
+    "form-action 'none'",
+  ].join('; ');
+  const style = page.createElement('style');
+  style.textContent = css;
+  page.head.prepend(charset);
+  page.head.append(policy, style);
+  page.body.replaceWith(body);
+  return `<!doctype html>\n${page.documentElement.outerHTML}\n`;
+}
+
 function scrollToAnchor(name) {
   const target = name
     ? document.getElementById(name)

@@ -18,4 +18,7 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* One page as long as the document, once its images have loaded. */
 - (void)createPDF:(void (^)(NSData *pdf, NSError *error))done;
 
+/* The page as one file to share, with its styles and local images inside. */
+- (void)createHTML:(NSString *)title then:(void (^)(NSString *html))done;
+
 @end
