@@ -94,6 +94,24 @@ make
 make install  # copy Leafing.app to /Applications
 ```
 
+## Uninstall
+
+### Homebrew
+
+```sh
+brew uninstall --cask --zap leafing
+```
+
+### Manual
+
+Move Leafing.app to the Trash.
+
+Also remove its settings:
+
+```sh
+defaults delete io.github.lachsargument.Leafing
+```
+
 ## License
 
 Leafing is licensed under [BSD 2-Clause](LICENSE).
