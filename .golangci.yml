@@ -1,0 +1,11 @@
+version: "2"
+linters:
+  enable:
+    - lll
+  settings:
+    lll:
+      line-length: 100
+      tab-width: 8
+formatters:
+  enable:
+    - gofmt

@@ -48,7 +48,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## swift-cmark (cmark-gfm)
 
-`vendor/cmark-gfm` comes from https://github.com/swiftlang/swift-cmark.
+`third_party/cmark-gfm` comes from https://github.com/swiftlang/swift-cmark.
 
 ```
 Copyright (c) 2014, John MacFarlane
@@ -225,7 +225,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## highlight.js
 
-`vendor/highlight.js` comes from https://github.com/highlightjs/highlight.js.
+`third_party/highlight.js` comes from https://github.com/highlightjs/highlight.js.
 
 ```
 BSD 3-Clause License

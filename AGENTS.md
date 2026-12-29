@@ -1,7 +1,8 @@
 # Leafing
 
 Read-only GitHub Flavored Markdown viewer for macOS. Objective-C, AppKit and
-WKWebView, with the parser in C.
+WKWebView, with the parser in C. `cmd/leafing` is a command line tool in Go
+that shows a file in the browser, with the same parser and page.
 
 ## Commands
 
@@ -11,6 +12,11 @@ WKWebView, with the parser in C.
 - `make install`: copy the app to `/Applications` (`INSTALL_DIR` to change)
 - `make dist`: universal release disk image, `build/Leafing-<version>.dmg`. The
   version comes from `resources/Info.plist`.
+- `go build -o build/leafing ./cmd/leafing`: build the command line tool.
+  Needs Go 1.24 or later and a C compiler.
+- `go test ./...`: tests of the command line tool
+- `go vet ./...` and `golangci-lint run`: Go checks. `.golangci.yml` limits
+  lines to 100 columns.
 - `./scripts/update-markdown-css.sh`: refresh `resources/github-markdown.css`
   from github.com. Maintainers only; needs Node 18+ and network access. Review
   the diff before committing.
@@ -28,6 +34,7 @@ WKWebView, with the parser in C.
 
 - Users build the app themselves, so it must build offline with only the
   Command Line Tools. That rules out nibs, asset catalogs and Xcode projects.
+  It also must not need Go, so the Makefile leaves the command line tool out.
 - No Mac App Store and no notarization. The app is not sandboxed. The Quick Look
   extension is, because macOS does not load it otherwise.
 - Documents are untrusted. Page scripts stay off; `viewer.js` runs in an
@@ -53,6 +60,12 @@ WKWebView, with the parser in C.
 - Never edit `resources/github-markdown.css` by hand. Overrides go in
   `resources/viewer.css` so that a refresh cannot drop them.
 - Do not use dashes as separators in UI text.
-- `vendor/` holds unmodified upstream files: swift-cmark 0.9.0 (`src` and
-  `extensions` without the build files) and the common build of highlight.js
-  11.13.0 from `@highlightjs/cdn-assets`.
+- `third_party/` holds unmodified upstream files: swift-cmark 0.9.0 and the
+  common build of highlight.js 11.13.0 from `@highlightjs/cdn-assets`.
+- The `.c`, `.h` and `.inc` files of swift-cmark (from `src`, `extensions` and
+  their `include` folders, without the build files) lie flat in
+  `third_party/cmark-gfm`, because cgo compiles only the C files in the folder
+  of its package. `cmark.go` there is ours: the binding for the command line
+  tool.
+- The folder is not called `vendor`, because Go leaves the subfolders of
+  `vendor` out of module downloads, and `go install` would then fail.

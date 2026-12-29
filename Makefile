@@ -16,30 +16,31 @@ PREVIEW := Contents/PlugIns/Preview.appex/Contents
 DMG := $(BUILD)/Leafing-$(VERSION).dmg
 DMG_ROOT := $(BUILD)/dmg
 TEST_APP := $(BUILD)/test/app-test
-CMARK := vendor/cmark-gfm
+CMARK := third_party/cmark-gfm
+HIGHLIGHT := third_party/highlight.js/highlight.min.js
 
 # must match LSMinimumSystemVersion in resources/Info.plist
 TARGET := $(addprefix -arch ,$(ARCHS)) -mmacosx-version-min=12.0
-INCLUDES := -Isrc -I$(CMARK)/src/include -I$(CMARK)/extensions/include
+INCLUDES := -Isrc -I$(CMARK)
 WARNINGS := -Wall -Wextra -pedantic
 # -MP keeps the build working after a header is deleted.
 DEPFLAGS := -MMD -MP
 FRAMEWORKS := -framework Cocoa -framework UniformTypeIdentifiers -framework WebKit
 
 APP_SRC := $(wildcard src/*.c src/*.m)
-CMARK_SRC := $(wildcard $(CMARK)/src/*.c $(CMARK)/extensions/*.c)
+CMARK_SRC := $(wildcard $(CMARK)/*.c)
 APP_OBJ := $(APP_SRC:%=$(BUILD)/obj/%.o)
 CMARK_OBJ := $(CMARK_SRC:%=$(BUILD)/obj/%.o)
 TEST_OBJ := $(BUILD)/obj/tests/test_markdown.c.o $(BUILD)/obj/tests/test_app.m.o
 PAGE := $(addprefix resources/,viewer.html viewer.js viewer.css \
-	github-markdown.css mathjax.js) vendor/highlight.js/highlight.min.js
+	github-markdown.css mathjax.js) $(HIGHLIGHT)
 RESOURCES := $(filter-out resources/Info.plist,$(wildcard resources/*)) \
-	vendor/highlight.js/highlight.min.js THIRD_PARTY_LICENSES.md
+	$(HIGHLIGHT) THIRD_PARTY_LICENSES.md
 
 .PHONY: all test install dist format clean
 all: $(APP)
 
-$(BUILD)/obj/vendor/%.c.o: vendor/%.c Makefile
+$(BUILD)/obj/third_party/%.c.o: third_party/%.c Makefile
 	@mkdir -p $(@D)
 	$(CC) -c -std=c11 -w $(CFLAGS) $(TARGET) $(INCLUDES) -o $@ $<
 

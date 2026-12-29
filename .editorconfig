@@ -15,7 +15,7 @@ indent_style = tab
 indent_size = 8
 
 # Kept exactly as published upstream.
-[vendor/**]
+[third_party/**]
 indent_style = unset
 indent_size = unset
 trim_trailing_whitespace = unset
