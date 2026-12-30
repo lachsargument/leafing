@@ -9,21 +9,28 @@ version.
 
 <h1 align="center">Leafing</h1>
 
-<p align="center">A native, read-only GitHub Flavored Markdown viewer for macOS.<br>
-Built with AppKit, WKWebView, and cmark-gfm.</p>
+<p align="center">
+  A native, read-only GitHub Flavored Markdown viewer for macOS.<br>
+  Built with AppKit, WKWebView, and cmark-gfm.
+</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/f2fc4d59-c1dc-4978-af05-0c3ddd006edf">
-    <img src="https://github.com/user-attachments/assets/28ae642c-f6d9-49c3-86c6-87f155d79c64" width="900" alt="Leafing windows showing math, an alert, a table, highlighted code and the Window List">
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="https://github.com/user-attachments/assets/f2fc4d59-c1dc-4978-af05-0c3ddd006edf">
+    <img
+      src="https://github.com/user-attachments/assets/28ae642c-f6d9-49c3-86c6-87f155d79c64"
+      width="900"
+      alt="Leafing windows showing math, an alert, a table, highlighted code, and the Window List">
   </picture>
 </p>
 
 ## Description
 
-Leafing displays Markdown files as GitHub does, with GitHub's stylesheet. It
-highlights fenced code blocks, renders LaTeX math, and reloads a file when the
-file changes. Its Quick Look extension previews Markdown files in Finder. It
+Leafing displays Markdown files using GitHub's stylesheet. It highlights
+fenced code blocks, renders LaTeX math, and reloads a file when the file
+changes. Its Quick Look extension previews Markdown files in Finder. It
 exports documents to PDF or HTML.
 
 Find (`⌘F`) searches the document. The Window List (`⌥⌘L`) lists the open
@@ -83,7 +90,7 @@ extension in System Settings > General > Login Items & Extensions > Quick Look.
 ## Security
 
 - JavaScript in documents does not run.
-- Remote images and media are loaded.
+- Remote images and media are still loaded.
 - Links to non-Markdown files reveal the file in Finder instead of opening it.
 
 ## Build
@@ -122,6 +129,6 @@ defaults delete io.github.lachsargument.Leafing
 
 ## License
 
-Leafing is licensed under the [BSD 2-Clause License](LICENSE). Licenses of
-bundled third-party code are listed in
+Leafing is licensed under the [BSD 2-Clause License](LICENSE).
+Licenses of bundled third-party code are listed in
 [third-party licenses](THIRD_PARTY_LICENSES.md).
