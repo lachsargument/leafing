@@ -5,7 +5,7 @@
 package cmark
 
 /*
-#cgo CFLAGS: -std=c11 -w
+#cgo CFLAGS: -std=c11 -w -DCMARK_GFM_STATIC_DEFINE
 #include <stdlib.h>
 #include "../../src/markdown.c"
 */

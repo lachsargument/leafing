@@ -14,6 +14,9 @@ that shows a file in the browser, with the same parser and page.
   version comes from `resources/Info.plist`.
 - `go build -o build/leafing ./cmd/leafing`: build the command line tool.
   Needs Go 1.24 or later and a C compiler.
+- `GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc go build
+  -o build/leafing.exe ./cmd/leafing`: check that the tool still builds for
+  Windows. Needs mingw-w64 (`brew install mingw-w64`).
 - `go test ./...`: tests of the command line tool
 - `go vet ./...` and `golangci-lint run`: Go checks. `.golangci.yml` limits
   lines to 100 columns.

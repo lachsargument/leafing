@@ -4,12 +4,13 @@ Open Markdown files in a web browser.
 
 The `leafing` utility renders a Markdown file with GitHub's stylesheet,
 using the parser and viewer of the [Leafing](../../README.md) application.
-It runs on Darwin, Linux, and BSD.
+It runs on Darwin, Linux, BSD, and Windows NT.
 
 ## Install
 
-Installing `leafing` requires Go 1.24 or later and a C compiler. To build and
-install it from source:
+Installing `leafing` requires Go 1.24 or later and a C compiler. On Windows NT,
+the C compiler must be MinGW-w64 GCC, such as the one provided by MSYS2. To
+build and install it from source:
 
 ```sh
 git clone https://github.com/lachsargument/leafing.git

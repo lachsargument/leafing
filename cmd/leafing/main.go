@@ -79,11 +79,16 @@ func isMarkdown(name string) bool {
 }
 
 func openBrowser(page string) error {
-	name := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		name = "open"
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", page)
+	case "windows":
+		// Not cmd /c start: cmd.exe splits the URL at &
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", page)
+	default:
+		cmd = exec.Command("xdg-open", page)
 	}
-	cmd := exec.Command(name, page)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
