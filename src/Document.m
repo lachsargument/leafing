@@ -66,7 +66,7 @@
 	content = [[FindContainer alloc] initWithWebView:_view];
 	_finder = content.finder;
 	window.contentView = content;
-	/* The title bar shows this color while it blends into the page. */
+	/* Match transparent titlebar background to page. */
 	[window bind:@"backgroundColor"
 		   toObject:_view
 		withKeyPath:@"underPageBackgroundColor"
@@ -90,7 +90,7 @@
 	return [super validateUserInterfaceItem:item];
 }
 
-/* NSDocument would print pages, but the export is one long page. */
+/* Override paginated print export with one continuous page. */
 - (void)saveDocumentToPDF:(id)sender
 {
 	(void)sender;
@@ -150,8 +150,8 @@
 	MarkdownView *view =
 		[[MarkdownView alloc] initWithFrame:NSMakeRect(0, 0, width, 1)];
 	/*
-	 * Nothing else holds the view, so it holds itself through this block
-	 * until the PDF is written. Assigned directly, clang would warn.
+	 * Self-retain offscreen view until PDF export finishes. Assigning
+	 * through a local avoids clang's retain-cycle warning.
 	 */
 	void (^render)(void) = ^{
 		[view createPDF:^(NSData *pdf, NSError *error) {
@@ -163,7 +163,7 @@
 		}];
 	};
 
-	/* Paper is white, so the PDF is light even in Dark Mode. */
+	/* Force light appearance; paper is white, even in Dark Mode. */
 	view.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
 	view.onRender = render;
 	[view showMarkdown:_markdown fileURL:self.fileURL];
@@ -172,7 +172,7 @@
 - (void)setFileURL:(NSURL *)fileURL
 {
 	[super setFileURL:fileURL];
-	/* Relative images must follow a file that was moved. */
+	/* Re-resolve relative asset URLs after move. */
 	if (_view && fileURL)
 		[_view showMarkdown:_markdown fileURL:fileURL];
 }
@@ -192,12 +192,9 @@
 	NSDate *modified = attributes.fileModificationDate;
 
 	/*
-	 * Reading the file triggers another notification, as do changes to
-	 * its metadata. Without this check each reload causes the next one,
-	 * which keeps clearing the selection and the scroll position.
-	 *
-	 * The date is missing while another program is between deleting and
-	 * rewriting the file. Keep the old text until it is back.
+	 * Skip metadata and self-triggered notifications to avoid reload loops
+	 * that reset scroll and selection. Ignore transient missing mtimes
+	 * during delete-and-rewrite saves.
 	 */
 	if (!modified || [modified isEqualToDate:self.fileModificationDate])
 		return;

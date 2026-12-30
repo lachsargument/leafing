@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The Makefile adds the version from resources/Info.plist. -->
+<!-- Version injected by Makefile from resources/Info.plist. -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
@@ -24,10 +24,8 @@
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<!--
-			  Quick Look compares type identifiers only, not file
-			  name extensions. Which one a Markdown file has depends
-			  on the installed apps. The dyn ones stand for md,
-			  markdown, mdown and mkd if no app declares a type.
+			  Quick Look matches UTIs only; dyn.* covers md,
+			  markdown, mdown, and mkd when no app declares a type.
 			-->
 			<key>QLSupportedContentTypes</key>
 			<array>

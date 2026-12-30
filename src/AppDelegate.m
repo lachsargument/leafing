@@ -10,10 +10,7 @@
 	NSMenuItem *_windowListItem;
 }
 
-/*
- * The menu is built in code because compiling a nib needs the full Xcode,
- * and the app must build with only the Command Line Tools.
- */
+/* Build menu in code so compiling needs only Command Line Tools (no nib). */
 static NSMenu *add_menu(NSString *title)
 {
 	NSMenuItem *item = [NSMenuItem new];
@@ -167,7 +164,7 @@ static void add_find_item(NSMenu *menu, NSString *title, NSString *key,
 		     [defaults stringForKey:WindowListShortcutKey]);
 }
 
-/* There are no new documents to create, so offer to open one instead. */
+/* Open file panel; read-only app creates no untitled documents. */
 - (BOOL)applicationOpenUntitledFile:(NSApplication *)app
 {
 	(void)app;

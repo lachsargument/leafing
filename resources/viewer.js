@@ -1,9 +1,9 @@
-// Runs in an isolated world, so it works although page scripts are off.
-// GitHub adds everything here after Markdown parsing, so cmark does not.
+// Isolated content world; runs with page scripts off.
+// Post-parse transforms, as on GitHub; cmark skips them.
 
 const ALERT = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][^\S\n]*(?:\n|$)/i;
 
-// GitHub's own alert icons, from Octicons 19.44.0 (MIT).
+// Octicons 19.44.0 (MIT)
 const ALERT_ICONS = {
   note: [
     'info',
@@ -33,7 +33,7 @@ function renderAlerts(article) {
     const text = first?.matches('p') ? first.firstChild : null;
     const match =
       text?.nodeType === Node.TEXT_NODE ? ALERT.exec(text.data) : null;
-    // GitHub ignores the marker if anything follows it on the same line.
+    // Require alert marker alone on line, as GitHub does.
     if (!match || (match[0] === text.data && text.nextSibling)) continue;
 
     const kind = match[1].toLowerCase();
@@ -44,8 +44,7 @@ function renderAlerts(article) {
     alert.className = `markdown-alert markdown-alert-${kind}`;
     const title = document.createElement('p');
     title.className = 'markdown-alert-title';
-    // GitHub's markup, so that github-markdown.css styles it. Only
-    // constants go into the HTML, never document text.
+    // Match stylesheet alert markup; interpolate only static constants.
     const [icon, path] = ALERT_ICONS[kind];
     title.innerHTML = `<svg class="octicon octicon-${icon} mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${path}"></path></svg>`;
     title.append(kind[0].toUpperCase() + kind.slice(1));
@@ -78,21 +77,19 @@ function markTaskLists(article) {
   }
 }
 
-// GitHub looks for math only after Markdown is done, so escapes and emphasis
-// win over it there too. A single $ may not touch a letter or digit outside,
-// or a space inside.
+// Match math after Markdown, as GitHub does, so escapes and emphasis win.
+// Single $ rejects adjacent outer alphanumerics and inner spaces.
 const MATH =
   /\$\$([^$]+?)\$\$|(?<![\p{L}\p{N}_$])\$(?!\s)([^$]+?)(?<!\s)\$(?![\p{L}\p{N}_])/gu;
 
-// GitHub's markup, as for alerts
+// Emit math-renderer markup matching stylesheet rules.
 function mathElement(source, tex, display) {
   const box = document.createElement('math-renderer');
   box.className = display ? 'js-display-math' : 'js-inline-math';
   try {
     box.innerHTML = texToMathML(tex.trim(), display);
   } catch {}
-  // WebKit ignores columnalign, so GitHub aligns the cells itself, but only
-  // in tables whose columns differ.
+  // WebKit ignores columnalign; apply per-column values by hand, like GitHub.
   for (const table of box.querySelectorAll('mtable[columnalign]')) {
     const align = table.getAttribute('columnalign').trim().split(/\s+/);
     if (align.length < 2) continue;
@@ -102,7 +99,6 @@ function mathElement(source, tex, display) {
   }
   const error = box.querySelector('merror');
   if (box.firstChild && !error) return box;
-  // as GitHub reports it, with the source below
   const message = document.createElement('div');
   message.className = 'flash flash-error';
   message.textContent =
@@ -113,7 +109,7 @@ function mathElement(source, tex, display) {
   return box;
 }
 
-// ```math blocks, $`code`$ and $text$, in that order
+// Render fenced, inline-code, then text math.
 function renderMath(article) {
   for (const code of article.querySelectorAll('pre > code.language-math')) {
     const source = code.textContent;
@@ -141,7 +137,7 @@ function renderMath(article) {
     const data = text.data;
     if (!data.includes('$') || text.parentElement.closest('a, code, pre'))
       continue;
-    // $$ on lines of its own is display math, elsewhere it stays inline
+    // Standalone $$ lines render as display math; others stay inline.
     const [prev, next] = [text.previousSibling, text.nextSibling];
     const lineStart = i =>
       i ? data[i - 1] === '\n' : !prev || prev.nodeName === 'BR';
@@ -166,18 +162,16 @@ function renderMath(article) {
 function highlightCode(article) {
   for (const code of article.querySelectorAll('pre > code[class]')) {
     const language = /language-(\S+)/.exec(code.className)?.[1];
-    // Like GitHub, leave unlabelled code plain instead of guessing.
+    // Leave unlabeled or unknown code plain, as GitHub does (no guessing).
     if (hljs.getLanguage(language ?? '')) hljs.highlightElement(code);
   }
 }
 
 function addCopyButtons(article) {
-  // Like GitHub, only for Markdown code blocks, which cmark writes as
-  // pre > code. A <pre> from the document's own HTML gets none.
+  // As on GitHub: Markdown code blocks (pre > code) only, not raw <pre>.
   for (const code of article.querySelectorAll('pre > code:first-child')) {
     const pre = code.parentElement;
-    // The button sits outside the scrolling element so that it stays put. The
-    // wrapper uses GitHub's class because its stylesheet handles the spacing.
+    // Keep button outside scrolling <pre>; reuse .highlight spacing.
     const box = document.createElement('div');
     box.className = 'highlight code-block';
     const button = document.createElement('button');
@@ -194,7 +188,7 @@ function addCopyButtons(article) {
   }
 }
 
-// Replacing only the content keeps the scroll position across reloads.
+// Replace content only to preserve scroll position across reloads.
 function render(html, base) {
   document.querySelector('base').href = base;
   const article = document.body;
@@ -207,7 +201,6 @@ function render(html, base) {
   addCopyButtons(article);
 }
 
-// CSS keywords that name fonts by kind, which WebKit maps to system fonts
 const GENERIC_FONTS = new Set([
   '-apple-system',
   'cursive',
@@ -225,13 +218,13 @@ const GENERIC_FONTS = new Set([
   'ui-serif',
 ]);
 
-// The keys are the user defaults names from Settings.h.
+// Keys match user defaults in Settings.h.
 function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   const style = document.body.style;
-  // Generic names such as ui-monospace stop working in quotes.
+  // Quoting generic names (e.g., ui-monospace) disables them.
   const name = n =>
     GENERIC_FONTS.has(n.toLowerCase()) ? n : JSON.stringify(n);
-  // An empty value removes the property, which restores GitHub's default.
+  // Empty string clears inline style to restore stylesheet default.
   const families = (names, fallback) =>
     names.length ? [...names.map(name), fallback].join() : '';
   style.fontFamily = families(BodyFonts, '-apple-system, sans-serif');
@@ -243,7 +236,7 @@ function applyStyle({BodyFonts, CodeFonts, FontSize, MaxWidth}) {
   style.maxWidth = `${MaxWidth}px`;
 }
 
-// Images load after the text, and the PDF waits for them, broken or not.
+// Wait for all images to settle before PDF export.
 function preparePDF() {
   document.documentElement.classList.add('pdf');
   const images = [...document.images];
@@ -255,12 +248,11 @@ function localImages() {
   return [...new Set(sources.filter(src => src.startsWith('file:')))];
 }
 
-// Documents are untrusted, so the exported page blocks scripts as the viewer
-// does. The copy buttons need scripts, so they go.
+// Export untrusted HTML with scripts disabled; strip copy buttons.
 function exportPage(title, css, images) {
   const body = document.body.cloneNode(true);
   for (const button of body.querySelectorAll('.copy-button')) button.remove();
-  // Images left out keep their relative paths, which name no folders.
+  // Keep relative src for unembedded images to omit local paths.
   for (const image of body.querySelectorAll('img')) {
     const data = images[image.src];
     if (data) image.src = data;
@@ -292,8 +284,7 @@ async function scrollToAnchor(name) {
     : document.documentElement;
   if (!target) return;
   target.scrollIntoView();
-  // Images above the target push it down as they load, which happens after
-  // a link opens a new window.
+  // Re-scroll after pending images above target finish decoding.
   const above = [...document.images].filter(
     image =>
       !image.complete &&
@@ -302,19 +293,16 @@ async function scrollToAnchor(name) {
   if (!above.length) return;
   const y = scrollY;
   await Promise.allSettled(above.map(image => image.decode()));
-  // unless the reader has scrolled in the meantime
   if (scrollY === y) target.scrollIntoView();
 }
 
-// While the find bar shows a match, the selection is that match, which
-// viewer.css paints in the yellow Safari uses.
+// Apply Safari-style find highlight via viewer.css.
 function showMatch() {
   document.documentElement.classList.add('finding');
 }
 
-// WebKit finds from the selection, or from the top of the page without one.
-// A new search starts at the match on screen, so typing more letters keeps it,
-// and otherwise at the top of the screen, as in Safari.
+// Anchor new WebKit finds to visible selection (or viewport top) to keep the
+// current match while typing.
 function startFind() {
   showMatch();
   const selection = getSelection();
@@ -329,8 +317,7 @@ function startFind() {
 function endFind() {
   document.documentElement.classList.remove('finding');
 }
-// A click takes WebKit's find overlay away, and what the user selects next is
-// theirs, so it gets the usual color.
+// Restore normal selection color when clicking away from find.
 addEventListener('mousedown', endFind);
 
 let scrolled;

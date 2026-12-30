@@ -4,11 +4,8 @@
 #include <stddef.h>
 
 /*
- * Render GitHub Flavored Markdown (UTF-8) to HTML. Returns a string the
- * caller must free(), or NULL if the parser could not be set up.
- *
- * Raw HTML passes through as it does on GitHub, so the result is untrusted:
- * only display it where scripts cannot run.
+ * Render UTF-8 GFM to HTML; caller owns returned buffer, or NULL on failure.
+ * Raw HTML passes through (aside from tagfilter), so treat output as untrusted.
  */
 char *markdown_to_html(const char *text, size_t len);
 

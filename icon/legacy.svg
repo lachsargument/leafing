@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Icon for macOS 15 and earlier. build.sh adds legacy-art.png, which is
-       Leafing.icon as rendered by Icon Composer. Its own corners are rounder,
-       but both are white, so only the corners drawn here are visible. The body
-       is the one of the icons from Apple: 824 wide with smooth corners of
-       radius 185.4. -->
+  <!-- Legacy 824x824 squircle (185.4px radius) for macOS 15 and earlier.
+       build.sh adds legacy-art.png; its rounder white corners stay hidden. -->
   <defs>
     <filter id="body-shadow" x="-10%" y="-10%" width="120%" height="120%">
       <feDropShadow dx="0" dy="10" stdDeviation="10" flood-opacity="0.3"/>

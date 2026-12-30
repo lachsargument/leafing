@@ -60,7 +60,7 @@ func serve(file string, open bool) error {
 	s := &server{root: root, token: rand.Text(), host: ln.Addr().String()}
 	start := "/" + s.token + "/" + filepath.Base(abs)
 	addr := url.URL{Scheme: "http", Host: s.host, Path: start}
-	// first and alone on its line, for programs that start this one
+	// Print URL alone for caller parsing.
 	fmt.Println(addr.String())
 	if open {
 		if err := openBrowser(addr.String()); err != nil {
@@ -87,7 +87,7 @@ func openBrowser(page string) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	// reaps it, which would otherwise stay a zombie while this one serves
+	// Reap browser launcher process.
 	go func() { _ = cmd.Wait() }()
 	return nil
 }
@@ -109,7 +109,7 @@ var assets = map[string]string{
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Block DNS rebinding: a site can point its own name at 127.0.0.1.
+	// Block DNS rebinding to 127.0.0.1.
 	if r.Host != s.host {
 		http.Error(w, "wrong host", http.StatusForbidden)
 		return
@@ -139,7 +139,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !isMarkdown(name) {
-		// HTML or SVG would otherwise run scripts here that read the other files.
+		// Sandbox non-Markdown files so HTML/SVG cannot run scripts here.
 		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		http.ServeContent(w, r, name, info.ModTime(), f)
@@ -178,6 +178,7 @@ const page = `<!doctype html>
 <link rel="stylesheet" href="/%[3]s/_leafing/viewer.css">
 <base>
 <script nonce="%[2]s">
+// Stub WKWebView message bridge.
 window.webkit = {
   messageHandlers: {
     copy: {postMessage: text => navigator.clipboard.writeText(text)},
@@ -185,10 +186,10 @@ window.webkit = {
   },
 };
 addEventListener('DOMContentLoaded', () => {
-  // the defaults of the app, from src/Settings.m
+  // Match defaults from src/Settings.m.
   applyStyle({BodyFonts: [], CodeFonts: [], FontSize: 16, MaxWidth: 980});
   render(document.body.innerHTML, location.href);
-  // Headings get their ids only now, after the browser looked for one.
+  // Re-scroll after render assigns heading IDs.
   const anchor = decodeURIComponent(location.hash.slice(1));
   if (anchor) scrollToAnchor(anchor);
 });

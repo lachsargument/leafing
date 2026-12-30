@@ -1,7 +1,4 @@
 #!/bin/sh
-# Build resources/mathjax.js, which turns TeX into MathML the way github.com
-# does: the same MathJax version, TeX packages, limits and safe mode. The page
-# lays out the MathML itself, as on GitHub.
 set -eu
 
 version=4.1.3
@@ -13,8 +10,8 @@ trap 'rm -rf "$work"' EXIT
 npm install --prefix "$work" --ignore-scripts --no-audit --no-fund --silent \
 	"@mathjax/src@$version" esbuild@0.25
 
-# The package list is the one github.com loads. Its native-mhchem is not
-# published, so the standard mhchem stands in for it.
+# Packages, limits and safe options match github.com; standard mhchem
+# replaces its unpublished native-mhchem.
 cat >"$work/entry.js" <<'JS'
 import {mathjax} from '@mathjax/src/js/mathjax.js';
 import {TeX} from '@mathjax/src/js/input/tex.js';
@@ -63,7 +60,7 @@ const doc = mathjax.document('', {
     maxMacros: 1000,
     mathtools: {legacycolonsymbols: true},
   }),
-  // Never draws anything. bussproofs measures with it, as on GitHub.
+  // Required by bussproofs for measurement; renders nothing.
   OutputJax: new CHTML(),
   safeOptions: {
     allow: {URLs: 'none', classes: 'none', cssIDs: 'none', styles: 'safe'},

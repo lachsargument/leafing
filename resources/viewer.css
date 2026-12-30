@@ -31,7 +31,7 @@
   opacity: 1;
 }
 
-/* Generated text, so that neither find nor a text selection includes it. */
+/* Generated text stays out of find and selection. */
 .copy-button::before {
   content: 'Copy';
 }
@@ -40,7 +40,7 @@
   content: 'Copied';
 }
 
-/* Map highlight.js tokens onto GitHub's own syntax colors. */
+/* Map highlight.js tokens to stylesheet syntax color variables. */
 .hljs-keyword,
 .hljs-doctag,
 .hljs-type,
@@ -107,25 +107,22 @@
 }
 
 /*
- * While the find bar is open, the current match is the selection. Safari shows
- * it in the yellow of the find indicator, which stays when the indicator goes
- * away on scrolling. WebKit pales the selection of a page out of focus, which
- * turns pure yellow into the indicator's. It also makes an opaque selection
- * see-through, which would darken it on a dark page, but leaves alpha alone.
+ * Paint active find match in 99% alpha yellow to match Safari. WebKit dims
+ * unfocused opaque selections on dark backgrounds, but leaves alpha intact.
  */
 .finding ::selection {
   background-color: rgb(255 255 0 / 99%);
   color: #000;
 }
 
-/* A PDF cannot scroll, so long code lines wrap there instead of being cut. */
+/* Wrap long code lines in PDF exports. */
 .pdf .markdown-body pre,
 .pdf .markdown-body pre > code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-/* GitHub sets these on its math elements. */
+/* GitHub's base layout for math-renderer elements. */
 math-renderer.js-inline-math {
   display: inline-block;
 }
@@ -135,7 +132,7 @@ math-renderer.js-display-math {
   overflow-x: auto;
 }
 
-/* Primer's error banner, which GitHub shows for math it cannot render */
+/* Primer error banner, as GitHub shows for invalid math. */
 .flash-error {
   padding: 20px 16px;
   border: 1px solid var(--borderColor-danger-emphasis);

@@ -1,6 +1,6 @@
 #import "MarkdownView.h"
 
-/* Shows the system find bar, the one TextEdit uses, above a web view. */
+/* Hosts the system find bar above a MarkdownView. */
 @interface FindContainer : NSView <NSTextFinderBarContainer>
 
 @property (readonly) NSTextFinder *finder;

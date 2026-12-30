@@ -53,9 +53,8 @@ $(BUILD)/obj/%.m.o: %.m Makefile
 	$(CC) -c -std=c11 -fobjc-arc $(WARNINGS) $(CFLAGS) $(TARGET) $(INCLUDES) \
 		$(DEPFLAGS) -o $@ $<
 
-# The Quick Look extension has the same code as the app, but another entry point.
-# It loads the page from its own bundle, so it gets a copy of those files.
-# It calls nothing in Quartz, but does not start unless that is loaded.
+# Quick Look extension shares app sources with its own entry point and assets.
+# Links Quartz solely because the extension fails to launch without it.
 $(APP): $(APP_OBJ) $(CMARK_OBJ) $(RESOURCES) resources/Info.plist \
 		$(wildcard preview/*)
 	rm -rf $@
@@ -78,10 +77,8 @@ $(APP): $(APP_OBJ) $(CMARK_OBJ) $(RESOURCES) resources/Info.plist \
 		--entitlements preview/Preview.entitlements $@/$(dir $(PREVIEW))
 	codesign --force --sign "$(SIGN_IDENTITY)" $@
 
-# The app test drives the real classes, so it runs from a copy of the bundle.
-# The copy must not end in .app: macOS would then offer it as a second "Leafing"
-# for opening Markdown files, and choosing it runs the tests instead. Its own
-# identifier keeps it away from the user's settings.
+# Run tests from a copied bundle without .app suffix to avoid duplicate
+# Markdown handler registration; distinct bundle ID isolates defaults.
 $(TEST_APP): $(APP) $(TEST_OBJ)
 	rm -rf $@
 	mkdir -p $(@D)
@@ -106,8 +103,7 @@ install: $(APP)
 	rm -rf "$(INSTALL_DIR)/Leafing.app"
 	cp -R $(APP) "$(INSTALL_DIR)/"
 
-# The app moves into the disk image folder, which is then deleted, so that no
-# second Leafing.app stays behind for Finder to offer.
+# Move app into DMG staging and delete afterward to avoid duplicate in Finder.
 dist:
 	$(MAKE) BUILD=$(BUILD)/universal ARCHS="arm64 x86_64"
 	rm -rf $(DMG_ROOT)

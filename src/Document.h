@@ -1,6 +1,6 @@
 #import <Cocoa/Cocoa.h>
 
-/* A read-only Markdown file that follows changes made by other programs. */
+/* Read-only Markdown document that reloads on external edits. */
 @interface Document : NSDocument
 
 /*
@@ -9,7 +9,7 @@
  */
 + (void)openFile:(NSURL *)url anchor:(NSString *)anchor;
 
-/* Export without asking where. */
+/* Export directly without presenting a save panel. */
 - (void)writePDFToURL:(NSURL *)url;
 - (void)writeHTMLToURL:(NSURL *)url;
 

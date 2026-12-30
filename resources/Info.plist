@@ -6,11 +6,7 @@
 	<string>en</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
-		<!--
-		  Matched by extension on purpose. Several apps declare their own
-		  type identifier for .md, and the one in effect depends on what the
-		  user has installed, so LSItemContentTypes would miss files.
-		-->
+		<!-- Match by extension; .md UTIs vary by installed apps. -->
 		<dict>
 			<key>CFBundleTypeExtensions</key>
 			<array>
@@ -31,10 +27,8 @@
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>Leafing</string>
-	<!--
-	  macOS 26 and later draw the layered icon of this name in Assets.car.
-	  Earlier systems find no bitmaps there and use the file, Leafing.icns.
-	-->
+	<!-- macOS 26+ draws this icon from Assets.car; earlier systems find no
+	     bitmaps there and use Leafing.icns. -->
 	<key>CFBundleIconFile</key>
 	<string>Leafing</string>
 	<key>CFBundleIconName</key>

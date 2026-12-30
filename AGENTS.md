@@ -20,6 +20,9 @@ that shows a file in the browser, with the same parser and page.
 - `./scripts/update-markdown-css.sh`: refresh `resources/github-markdown.css`
   from github.com. Maintainers only; needs Node 18+ and network access. Review
   the diff before committing.
+- `./scripts/update-mathjax.sh`: rebuild `resources/mathjax.js`, which turns
+  TeX into MathML as github.com does. Maintainers only; needs Node 18+ and
+  network access.
 - `./icon/build.sh`: rebuild the app icon. Maintainers only; needs
   ImageMagick 7, librsvg, Icon Composer and Xcode 26 or later.
 

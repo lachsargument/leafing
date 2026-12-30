@@ -6,10 +6,7 @@
 #import "Settings.h"
 #include "markdown.h"
 
-/*
- * Receives what viewer.js sends. This is not the view itself because the web
- * configuration retains its handlers, which would keep the view alive.
- */
+/* Message proxy breaking retain cycle between configuration and view. */
 @interface PageMessages : NSObject <WKScriptMessageHandler>
 @property (weak) WKWebView *view;
 @end
@@ -28,8 +25,8 @@
 		return;
 	}
 	/*
-	 * AppKit makes the title bar opaque when a web view scrolls below it,
-	 * but does not go back at the top, so do both here.
+	 * Toggle titlebar transparency explicitly; AppKit makes it opaque on
+	 * scroll but does not restore it at top.
 	 */
 	self.view.window.titlebarAppearsTransparent = ![message.body boolValue];
 }
@@ -56,12 +53,9 @@ NSString *markdown_from_data(NSData *data, NSError **error)
 }
 
 /*
- * The system find bar talks to WKWebView through methods that AppKit does not
- * publish, and AppKit draws the matches in windows of its own. WebKit's side
- * of that is unfinished: matches land where they would be had the page never
- * scrolled, the page never scrolls to one, and the marks float over the find
- * bar. So the bar only counts matches here, and WebKit draws them on the page
- * with the find overlay Safari uses.
+ * Private WKWebView find hooks. AppKit's overlay ignores scroll offsets and
+ * floats above the find bar, so NSTextFinder only counts matches while WebKit
+ * renders and scrolls to them.
  */
 @interface WKWebView (Find)
 - (void)findMatchesForString:(NSString *)string
@@ -75,14 +69,14 @@ NSString *markdown_from_data(NSData *data, NSError **error)
 - (void)_hideFindUI;
 @end
 
-/* the find bar's options */
+/* NSTextFinder option bitmasks. */
 enum {
 	BarBackwards = 1 << 0,
 	BarIgnoreCase = 1 << 2,
 	BarStartsWith = 1 << 3,
 };
 
-/* WebKit's options for its own find */
+/* Private WebKit find option bitmasks. */
 enum {
 	FindIgnoreCase = 1 << 0,
 	FindAtWordStarts = 1 << 1,
@@ -95,7 +89,7 @@ enum {
 /* WebKit marks no more matches than it counts. */
 static const NSUInteger MaxMatches = 1000;
 
-/* a match by its place in the list, as WebKit keeps the matches */
+/* Index token representing a WebKit find match. */
 @interface FindMatch : NSObject
 @property NSUInteger index;
 @property (weak) NSView *containingView;
@@ -222,10 +216,7 @@ static WKUserScript *bundled_script(NSString *name)
 			    (options & BarStartsWith ? FindAtWordStarts : 0);
 
 	(void)match;
-	/*
-	 * Find Next without the bar asks for one match, which this shows. It has
-	 * no place in a list, so the bar going to it changes nothing.
-	 */
+	/* Single-match lookup (bar hidden) jumps without list tracking. */
 	if (max == 1) {
 		[self _findString:string
 			  options:webkit | FindWrapAround | FindShowIndicator |
@@ -234,7 +225,7 @@ static WKUserScript *bundled_script(NSString *name)
 		collect(@[[self findMatch:NSNotFound]], NO);
 		return;
 	}
-	/* WebKit's own version is only good for counting. */
+	/* Use super only to count; _findString: handles highlighting. */
 	[super findMatchesForString:string
 		    relativeToMatch:nil
 			findOptions:options
@@ -254,10 +245,7 @@ static WKUserScript *bundled_script(NSString *name)
 		    }];
 }
 
-/*
- * WebKit finds forward or back from the selection, which is the match it
- * showed last, so the bar's place in the list turns into steps.
- */
+/* Map list index to shortest relative step count from last shown match. */
 - (void)scrollFindMatchToVisible:(FindMatch *)match
 {
 	NSUInteger options = _findOptions | FindWrapAround | FindShowOverlay |
@@ -340,9 +328,8 @@ static WKUserScript *bundled_script(NSString *name)
 					    withExtension:@"html"];
 
 	/*
-	 * An HTML string with a file base URL cannot load local images, so
-	 * load a real file. Documents may use images from any folder, which
-	 * is why read access covers the whole disk.
+	 * Load a real file URL because loadHTMLString: blocks local images.
+	 * Root read access allows documents to reference images in any folder.
 	 */
 	_ready = NO;
 	_loadExpected = YES;
@@ -357,10 +344,7 @@ static WKUserScript *bundled_script(NSString *name)
 	char *html = markdown_to_html(text.bytes, text.length);
 
 	_html = html ? @(html) : @"";
-	/*
-	 * Finder previews get a file reference URL. Relative paths need the
-	 * real location, as WebKit cannot resolve them against a file number.
-	 */
+	/* Convert Quick Look file-reference URLs so relative paths resolve. */
 	_fileURL = fileURL.filePathURL;
 	free(html);
 	[self render];
@@ -389,7 +373,7 @@ static WKUserScript *bundled_script(NSString *name)
 
 - (void)showAnchor:(NSString *)name
 {
-	/* A new window has no page yet, so render scrolls once it has. */
+	/* Defer anchor scroll until initial page load. */
 	if (!_ready) {
 		_anchor = name;
 		return;
@@ -502,7 +486,7 @@ static WKUserScript *bundled_script(NSString *name)
 		[Document openFile:file anchor:anchor];
 		return;
 	}
-	/* Opening it could run a program the document's author picked. */
+	/* Reveal non-document files instead of launching untrusted targets. */
 	[NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[file]];
 }
 

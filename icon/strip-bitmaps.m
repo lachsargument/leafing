@@ -1,19 +1,14 @@
 /*
- * Remove the icon bitmaps that actool adds to Assets.car for systems before
- * macOS 26.
- *
- * Those systems prefer the bitmaps to Leafing.icns. Without them, they fall back
- * to Leafing.icns, which has the corners and the shadow of their own icons.
- * macOS 26 and later draw the layers, which stay. No option of actool since
- * Xcode 26.1 leaves the bitmaps out. CoreUI is private, but only the maintainer
- * runs this, and the app never uses it.
+ * Strip legacy icon bitmaps from Assets.car while keeping macOS 26+ layers.
+ * Older macOS prefers those bitmaps over Leafing.icns, and actool has no flag
+ * to omit them. Uses private CoreUI at maintainer build time only.
  */
 #import <Foundation/Foundation.h>
 
 #include <dlfcn.h>
 #include <err.h>
 
-/* key attributes and icon parts in the numbering of CoreUI */
+/* CoreUI key attribute and icon part IDs. */
 enum { ATTR_END = 0, ATTR_PART = 2 };
 enum { PART_ICON_INDEX = 218, PART_ICON_BITMAP = 220, PART_ICON_LAYERS = 245 };
 
@@ -62,7 +57,7 @@ int main(int argc, char **argv)
 	__block int layers = 0;
 	[car enumerateKeysAndObjectsWithoutIgnoringUsingBlock:^(
 		     const struct key_token *key, NSData *data) {
-		/* on disk, a key is only the values, in the order of the format */
+		/* On-disk keys store values ordered by keyFormatData. */
 		uint16_t values[format->count];
 		int part = 0;
 
@@ -82,14 +77,14 @@ int main(int argc, char **argv)
 							 length:sizeof(values)]];
 	}];
 
-	/* a new actool may number or name things differently, so do not guess */
+	/* Abort if actool changes CoreUI numbering. */
 	if (!layers || !bitmaps.count)
 		errx(1, "unexpected contents: %d layered icons, %lu bitmaps",
 		     layers, (unsigned long)bitmaps.count);
 
 	for (NSData *key in bitmaps)
 		[car removeAssetForKey:key.bytes withLength:key.length];
-	/* CoreUI leaves the count in the header as it was */
+	/* CoreUI does not decrement renditionCount on removal. */
 	[car setRenditionCount:car.renditionCount - bitmaps.count];
 	if (![car writeToDiskAndCompact:YES])
 		errx(1, "cannot write %s", argv[1]);

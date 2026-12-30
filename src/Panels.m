@@ -11,14 +11,14 @@ NSButton *icon_button(NSString *symbol, NSString *title, id target, SEL action)
 	button.bezelStyle = NSBezelStyleRecessed;
 	button.showsBorderOnlyWhileMouseInside = YES;
 	button.toolTip = title;
-	/* This style pads its sides, which would shrink the icon in a square. */
+	/* Prevent recessed bezel padding from shrinking icon. */
 	button.imageScaling = NSImageScaleNone;
 	button.symbolConfiguration = [NSImageSymbolConfiguration
 		configurationWithPointSize:11
 				    weight:NSFontWeightMedium];
 	/*
-	 * The fill has a fixed height, so it is square only if the button
-	 * keeps its own height next to taller views and the width gives in.
+	 * Hold intrinsic height and let width compress so the hover fill
+	 * stays square next to taller controls.
 	 */
 	[button setContentHuggingPriority:NSLayoutPriorityRequired
 			   forOrientation:NSLayoutConstraintOrientationVertical];
@@ -60,14 +60,14 @@ static NSTableCellView *name_cell(NSURL *url)
 	name.lineBreakMode = NSLineBreakByTruncatingMiddle;
 	[icon.widthAnchor constraintEqualToConstant:16].active = YES;
 	[icon.heightAnchor constraintEqualToConstant:16].active = YES;
-	/* The outlets let the selected row recolor its text. */
+	/* Wire outlets for automatic selection tinting. */
 	cell.textField = name;
 	cell.imageView = icon;
 	cell.toolTip = url.path;
 	return cell;
 }
 
-/* Projects are full of files named README.md, which this tells apart. */
+/* Parent folder distinguishes duplicate filenames (e.g., README.md). */
 static NSTableCellView *folder_cell(NSURL *url)
 {
 	NSTextField *folder =
@@ -134,10 +134,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 	scroll.documentView = table;
 	scroll.hasVerticalScroller = YES;
 	scroll.borderType = NSBezelBorder;
-	/*
-	 * Not in a toolbar: the system sets its margins, and they would not
-	 * line up with the table's.
-	 */
+	/* Not in toolbar: its system margins would misalign with the table. */
 	for (NSControl *control in @[reveal, close, search])
 		control.controlSize = NSControlSizeLarge;
 	for (NSButton *button in @[reveal, close])
@@ -176,10 +173,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 	self.title = @"Window List";
 	self.contentView = stack;
 	self.releasedWhenClosed = NO;
-	/*
-	 * It floats and leaves the documents the keyboard, so that one click
-	 * on a row is enough, even right after the last one.
-	 */
+	/* Float without stealing focus so single clicks select immediately. */
 	self.floatingPanel = YES;
 	self.becomesKeyOnlyIfNeeded = YES;
 	self.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
@@ -187,7 +181,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 					       NSMaxY(screen) - 16)];
 	[self setFrameAutosaveName:self.title];
 
-	/* Other programs can rename the files while this one is not active. */
+	/* Refresh on focus, close, and activation to catch external renames. */
 	for (NSNotificationName name in @[
 		     NSWindowDidBecomeMainNotification,
 		     NSWindowWillCloseNotification,
@@ -212,7 +206,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 
 - (void)scheduleUpdate
 {
-	/* A closing document is still listed until the close has finished. */
+	/* Defer until closing document leaves the list. */
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self searchChanged];
 	});
@@ -240,7 +234,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 					return matches(each, text);
 				}]];
 	[_table reloadData];
-	/* The rows may be other documents now, so start from the front one. */
+	/* Reselect active document after reload or filter. */
 	row = document ? [_documents indexOfObject:document] : NSNotFound;
 	[_table selectRowIndexes:row == NSNotFound ?
 					 [NSIndexSet indexSet] :
@@ -255,7 +249,7 @@ static BOOL matches(NSDocument *document, NSString *text)
 	NSEventModifierFlags more = NSEventModifierFlagCommand |
 				    NSEventModifierFlagShift;
 
-	/* These clicks pick more rows instead, as in Finder. */
+	/* Let Cmd/Shift-clicks extend selection. */
 	if (NSApp.currentEvent.modifierFlags & more)
 		return;
 	if (_table.clickedRow >= 0)

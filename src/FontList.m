@@ -2,10 +2,7 @@
 
 #import "Panels.h"
 
-/*
- * Completes the whole text, not just its last word, as font names have
- * spaces in them.
- */
+/* Complete whole field so multi-word font names match. */
 @interface NameEditor : NSTextView
 @property (readonly) BOOL inserting;
 @end
@@ -17,7 +14,7 @@
 	return NSMakeRange(0, self.string.length);
 }
 
-/* Moving through the list puts each name in the field, which is no search. */
+/* Ignore completion previews so arrowing through matches does not re-search. */
 - (void)insertCompletion:(NSString *)word
 	forPartialWordRange:(NSRange)range
 		   movement:(NSInteger)movement
@@ -71,7 +68,7 @@
 	NSString *_key;
 	NSStackView *_rows;
 	NSTextField *_placeholder;
-	/* set while rows are replaced, when their fields must not save */
+	/* Suppress saves while replacing rows. */
 	BOOL _rebuilding;
 }
 
@@ -94,8 +91,8 @@ static NSString *family_named(NSString *name)
 }
 
 /*
- * Installed fonts by family and others as typed, once each. WebKit draws
- * fonts that AppKit does not list, such as Courier.
+ * Deduplicate fonts, normalizing installed ones to family names. Keep unlisted
+ * names because WebKit can render fonts AppKit omits (e.g., Courier).
  */
 static NSArray *saved_names(NSArray *names)
 {
@@ -132,7 +129,6 @@ static NSArray *saved_names(NSArray *names)
 	_rows.spacing = 6;
 	_rows.toolTip = @"Fonts in order of preference. Each one fills in for "
 			 "characters that the fonts before it lack.";
-	/* the rows take the space that the Add button leaves */
 	[add setContentHuggingPriority:NSLayoutPriorityRequired
 			forOrientation:NSLayoutConstraintOrientationHorizontal];
 	self.distribution = NSStackViewDistributionFill;
@@ -157,7 +153,6 @@ static NSArray *saved_names(NSArray *names)
 	return fonts ? fonts : @[];
 }
 
-/* Installed fonts show their localized names, as the list does. */
 - (NSArray *)displayedFonts
 {
 	NSMutableArray *names = [NSMutableArray new];
@@ -234,8 +229,8 @@ static NSArray *saved_names(NSArray *names)
 }
 
 /*
- * Typing saves as it goes, so the two differ only if the setting was changed
- * elsewhere, as with Restore Defaults. Otherwise keep rows not saved yet.
+ * Typing saves immediately, so a mismatch means an external change (e.g.,
+ * Restore Defaults). Rebuild only then to keep unsaved rows.
  */
 - (void)showFonts
 {
@@ -252,7 +247,6 @@ static NSArray *saved_names(NSArray *names)
 {
 	NSArray *names = self.names;
 
-	/* one empty row is enough */
 	if (!names.count || saved_names(@[names.lastObject]).count)
 		[self showNames:[names arrayByAddingObject:@""]];
 	[self.window makeFirstResponder:self.fields.lastObject];
@@ -284,7 +278,7 @@ static NSArray *saved_names(NSArray *names)
 	if (_rebuilding)
 		return;
 	[self save];
-	/* search as one types; no name is filled in, so deleting stays easy */
+	/* Trigger autocomplete without autofill, so deleting stays easy. */
 	if (!editor.inserting)
 		[editor complete:nil];
 }
@@ -295,7 +289,7 @@ static NSArray *saved_names(NSArray *names)
 
 	if (_rebuilding || saved_names(@[field.stringValue]).count)
 		return;
-	/* The field is still busy ending, so remove its row after this. */
+	/* Defer removal until end-editing completes to avoid re-entrancy. */
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if ([self rowOf:field] != NSNotFound)
 			[self remove:((NSStackView *)field.superview)
@@ -329,10 +323,7 @@ static NSArray *saved_names(NSArray *names)
 			 [title rangeOfString:typed options:anywhere].length)
 			[rest addObject:title];
 	}
-	/*
-	 * Only offer names. A selected one would replace the typed text, so
-	 * that typing on would add to the wrong name.
-	 */
+	/* Leave unselected so further typing does not overwrite input. */
 	*selected = -1;
 	return [first arrayByAddingObjectsFromArray:rest];
 }

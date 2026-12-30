@@ -26,6 +26,7 @@ static const CGFloat control_width = 320;
 	};
 
 	[NSUserDefaults.standardUserDefaults registerDefaults:initial];
+	/* Backing values for Restore Defaults. */
 	NSUserDefaultsController.sharedUserDefaultsController.initialValues =
 		initial;
 }
@@ -59,7 +60,7 @@ static NSTextField *number_field(NSString *key, double min, double max)
 
 	format.minimum = @(min);
 	format.maximum = @(max);
-	/* the slider produces fractions */
+	/* Round fractional values from slider. */
 	format.maximumFractionDigits = 0;
 	field.formatter = format;
 	[field.widthAnchor constraintEqualToConstant:48].active = YES;
@@ -86,7 +87,7 @@ static NSView *width_field(void)
 					    maxValue:1600
 					      target:nil
 					      action:NULL];
-	/* The field goes further than the slider, for very wide screens. */
+	/* Allow values above slider max for wide screens. */
 	NSStackView *stack = [NSStackView stackViewWithViews:@[
 		slider, number_field(MaxWidthKey, slider.minValue, 9999)
 	]];
@@ -136,13 +137,12 @@ static NSView *width_field(void)
 	if (!self)
 		return nil;
 
-	/* set the button apart, as it changes all of the settings above */
 	line.boxType = NSBoxSeparator;
 	lineRow = [grid cellForView:line].row;
 	[lineRow mergeCellsInRange:NSMakeRange(0, 2)];
 	lineRow.topPadding = 10;
 	lineRow.bottomPadding = 6;
-	/* bottom left, as in TextEdit; merged so it cannot widen the labels */
+	/* Merge columns so button cannot widen labels. */
 	resetRow = [grid cellForView:reset].row;
 	[resetRow mergeCellsInRange:NSMakeRange(0, 2)];
 	[grid cellForView:reset].xPlacement = NSGridCellPlacementLeading;
@@ -163,10 +163,7 @@ static NSView *width_field(void)
 			constraintEqualToAnchor:content.trailingAnchor
 				       constant:-20],
 	]];
-	/*
-	 * A window grows with its content by itself but keeps its size when
-	 * the content shrinks, unless something pulls harder than that.
-	 */
+	/* Override WindowSizeStayPut so shrinking content resizes window. */
 	shrink = [content.heightAnchor constraintEqualToConstant:0];
 	shrink.priority = NSLayoutPriorityWindowSizeStayPut + 1;
 	shrink.active = YES;

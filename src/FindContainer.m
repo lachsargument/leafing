@@ -16,15 +16,12 @@
 	_webView = webView;
 	[self addSubview:webView];
 
-	/*
-	 * WKWebView has the methods a finder needs, but WebKit's headers do
-	 * not say so, hence the cast.
-	 */
+	/* WKWebView conforms privately; headers omit NSTextFinderClient. */
 	_finder = [NSTextFinder new];
 	_finder.client = (id<NSTextFinderClient>)webView;
 	_finder.findBarContainer = self;
 	_finder.incrementalSearchingEnabled = YES;
-	/* The page dims itself, as in Safari. */
+	/* Let page handle match dimming. */
 	_finder.incrementalSearchingShouldDimContentView = NO;
 	[NSNotificationCenter.defaultCenter
 		addObserver:self
@@ -34,7 +31,7 @@
 	return self;
 }
 
-/* The bar does not search for nothing, which would leave the old matches. */
+/* Clear stale matches; NSTextFinder ignores empty search strings. */
 - (void)findTextDidChange:(NSNotification *)note
 {
 	NSTextField *field = note.object;
@@ -56,7 +53,7 @@
 	[self showFindBarView];
 	if (visible)
 		return;
-	/* otherwise the arrow keys would no longer scroll the document */
+	/* Restore focus for arrow-key scrolling. */
 	[self.window makeFirstResponder:_webView];
 	[_webView hideFindMatches];
 }
@@ -76,8 +73,8 @@
 }
 
 /*
- * Frames are set by hand because the system's bar does not support
- * constraints: in a stack view, AppKit throws when the bar closes.
+ * Manual layout: AppKit throws when closing the system find bar inside a
+ * constraint-based stack view.
  */
 - (void)layout
 {

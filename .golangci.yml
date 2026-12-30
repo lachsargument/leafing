@@ -2,7 +2,6 @@ version: "2"
 linters:
   enable:
     - lll
-  # unchecked errors of Close and of printing, as is usual in Go
   exclusions:
     presets:
       - std-error-handling

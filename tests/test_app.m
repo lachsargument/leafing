@@ -149,6 +149,7 @@ static void test_rendering(WKWebView *view)
 	      @"!document.documentElement.dataset.ran");
 }
 
+/* A reload replaces the page content, which drops selection and scrolling. */
 static void test_idle(WKWebView *view)
 {
 	NSDate *end;
@@ -186,7 +187,7 @@ static void test_reload(WKWebView *view, NSURL *url)
 	      @"document.body.textContent.includes('atomic')");
 	check(view, @"reload keeps scroll position", @"scrollY === 500");
 
-	/* some editors move the old file away and write a new one */
+	/* Simulate atomic rename-and-rewrite save. */
 	[files moveItemAtURL:url toURL:backup error:NULL];
 	write_text([tall stringByAppendingString:@"renamed"], url, NO);
 	[files removeItemAtURL:backup error:NULL];
@@ -207,7 +208,7 @@ static void expect(const char *what, BOOL ok)
 
 static void test_copy_button(WKWebView *view)
 {
-	/* Leave the clipboard of whoever runs the tests alone. */
+	/* Isolate tests from system pasteboard. */
 	NSPasteboard *board = [NSPasteboard pasteboardWithUniqueName];
 	Method method = class_getClassMethod(NSPasteboard.class,
 					     @selector(generalPasteboard));
@@ -217,7 +218,7 @@ static void test_copy_button(WKWebView *view)
 			return board;
 		}));
 
-	/* the sample also has <pre> blocks that are not code blocks */
+	/* Sample also includes non-code <pre> blocks. */
 	check(view, @"copy button on each code block",
 	      @"document.querySelectorAll('.code-block > pre + .copy-button')"
 	       ".length === 2");
@@ -273,7 +274,7 @@ static void test_pdf(WKWebView *view, NSURL *url)
 	expect("PDF is one page", pdf.pageCount == 1);
 	expect("PDF is as wide as the window",
 	       NSWidth(pdf.bounds) == NSWidth(view.bounds));
-	/* The window lays the page out as the PDF does once it has the class. */
+	/* Mirror PDF layout with .pdf root class. */
 	expect("code scrolls in the window",
 	       is_true(view, @"document.querySelector('pre').scrollWidth > "
 			      "document.querySelector('pre').clientWidth"));
@@ -336,10 +337,7 @@ static void test_title_bar(WKWebView *view)
 {
 	NSWindow *window = view.window;
 
-	/*
-	 * WebKit stops reporting scrolls a few seconds after a page is off
-	 * screen. A clear window counts as on screen without disturbing anyone.
-	 */
+	/* Keep window onscreen at zero alpha so WebKit reports scrolls. */
 	window.alphaValue = 0;
 	window.ignoresMouseEvents = YES;
 	[window orderFrontRegardless];
@@ -479,7 +477,7 @@ static void test_custom_shortcuts(void)
 					       stringByAppendingString:
 						       letter.uppercaseString]]);
 
-	/* the key of W on US keyboards, which gives ⌘W, ⌘Z or ⌘, elsewhere */
+	/* Key code 13 (W on US layouts); always collides with menu shortcut. */
 	[window makeFirstResponder:field];
 	[field performSelector:@selector(record:)
 		    withObject:key_down(command, 13)];
@@ -578,7 +576,6 @@ static void test_find(WKWebView *view)
 	check(view, @"typing finds the first match",
 	      @"getSelection().toString() === 'wide' && "
 	       "getSelection().anchorOffset === 3 && " finding);
-	/* As in Safari, only the match gets the yellow, not what is selected. */
 	is_true(view, @"document.body.dispatchEvent("
 		       "new MouseEvent('mousedown', {bubbles: true}))");
 	check(view, @"a click gives selections their color back", @"!" finding);
@@ -693,7 +690,7 @@ static void expect_rows(NSTableView *table, NSString *want)
 	expect("rows", [got isEqualToString:want]);
 }
 
-/* The hover fill is as tall as the button wants to be, not as it is. */
+/* Hover fill uses intrinsicContentSize height, not frame height. */
 static void expect_square(NSButton *button)
 {
 	NSSize size = [button alignmentRectForFrame:button.frame].size;
@@ -861,7 +858,7 @@ static void test_font_list(WKWebView *view)
 	      @"getComputedStyle(document.body).fontFamily"
 	       ".includes('\"No Such Font\", UI-Serif, ')");
 
-	/* as with Restore Defaults while a field has the keyboard */
+	/* Simulate Restore Defaults while field is focused. */
 	[window makeFirstResponder:font_row(list, 0).arrangedSubviews[0]];
 	[defaults removeObjectForKey:BodyFontsKey];
 	expect("list shows GitHub's fonts again",
@@ -885,7 +882,7 @@ static void test_width_setting(WKWebView *view)
 	[slider sendAction:slider.action to:slider.target];
 	expect("field follows the slider", [field.stringValue isEqual:@"700"]);
 
-	/* more than the slider can show must not be cut back to its end */
+	/* Values above slider max must not clamp down. */
 	[defaults setDouble:2000 forKey:MaxWidthKey];
 	expect("slider stops at its end", slider.doubleValue == 1600);
 	expect("field shows more", [field.stringValue isEqual:@"2000"]);
@@ -967,7 +964,7 @@ static void test_preview(NSURL *url)
 	/* Finder gives a file reference URL, which has no path. */
 	expect("preview of a file",
 	       !prepare_preview(preview, url.fileReferenceURL));
-	/* Not check(), which waits: Quick Look shows the view at this point. */
+	/* Check synchronously; Quick Look shows view immediately. */
 	expect("preview is complete when it appears",
 	       is_true((WKWebView *)preview.view,
 		       @"document.querySelector('h1')"));

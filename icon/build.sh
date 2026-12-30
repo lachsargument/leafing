@@ -1,40 +1,31 @@
 #!/bin/sh
-# Build the app icon from "cypress-leaf.png" into Leafing.icon, and compile it to
-# resources/Assets.car and resources/Leafing.icns.
-#
-# Every layer is drawn for the full 1024 canvas that Icon Composer expects.
-# legacy.svg scales the result down to the 824 body of macOS 15 and earlier.
-# Needs ImageMagick 7, librsvg, Icon Composer and Xcode 26 or later.
+# Build app icon from cypress-leaf.png into Leafing.icon, then compile
+# Assets.car and Leafing.icns. Layers use the 1024px Icon Composer canvas;
+# legacy.svg scales to 824px for macOS 15 and earlier.
+# Requires ImageMagick 7, librsvg, Icon Composer, and Xcode 26+.
 set -eu
 cd "$(dirname "$0")"
 
 ASSETS=Leafing.icon/Assets
-# The layout follows Preview of macOS 27. BORDER is the white border. From the
-# outside in, the lens is a glass ring, a black plastic frame and the magnified
-# center. The frame touches the right and lower edge of the panel, so that the
-# glass lies half on the panel and half on the border.
+# Lens geometry (after macOS 27 Preview): glass ring, frame, magnified center.
+# Align frame with panel bottom-right edges so glass straddles the border.
 BORDER=142
 R2=268 WIDTH=84
 R1=$((R2 - WIDTH)) R0=$((R1 - 84))
 CX=$((1024 - BORDER - R1)) CY=$CX
-# The part of the leaf on the panel: the point of cypress-leaf.png in the middle of
-# the icon, the size and the angle.
+# Source crop center, scale, and rotation for cypress-leaf.png.
 LEAF_X=1731.5 LEAF_Y=1364.6 LEAF_SIZE=1.3119 LEAF_ANGLE=-85.12
-# Tips of other branches that reach into the panel are left out if they cover
-# fewer pixels than this, at twice the size.
+# Area threshold (2x scale) to drop stray branch tips.
 MIN_PIECE=6000
-# magnification of the center, and the point of the icon seen there
+# Center lens zoom factor and focal point.
 ZOOM=1.6 VX=631 VY=748
-# Corner radius of the panel. It follows the corners of the icon in macOS 26, with
-# radius 266. The less round icon of macOS 15 uses the same panel, because the
-# matching radius of 89 looks too square inside such a wide border.
+# macOS 26 corner radius (266px); macOS 15's 89px looks too square here.
 CORNER=$((266 - BORDER))
 TMP=$(mktemp -d)
 trap 'rm -r "$TMP"' EXIT
 mkdir -p "$ASSETS"
 
-# panel_path RADIUS: print a path for the panel, with the smooth corners that
-# macOS draws. They are given as distances from the two edges, for a radius of 1.
+# Print SVG panel path using normalized macOS squircle offsets.
 panel_path() {
 	awk -v border="$BORDER" -v radius="$1" 'BEGIN {
 		n = split("1.528665 0 1.08849 0 .8684 0 .63149 .07491" \
@@ -66,15 +57,11 @@ stop() {
 SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">'
 RING="$(circle $R2)$(circle $R1)"
 
-# The center hides the glass below it, so that its background is exactly the
-# panel color. icon.json gives both the same color in dark mode.
+# Opaque backing matches panel color (including dark mode in icon.json).
 echo "$SVG<path d=\"$(circle $((R0 + 1)))\" fill=\"#C8E6D5\"/></svg>" \
 	>"$ASSETS/center.svg"
 
-# The frame is matt plastic lit from above: flat, with rounded edges. The outer
-# edge faces the light at the top and the inner edge faces it at the bottom. It
-# goes in as a bitmap so that its blurs do not depend on the SVG support of the
-# system that shows the icon.
+# Rasterize matte frame so blurs match across OS SVG renderers.
 at() {
 	echo "scale=2; $1 + $2 * $WIDTH" | bc
 }
@@ -115,9 +102,7 @@ $SVG
 EOF
 rsvg-convert "$TMP/frame.svg" -o "$ASSETS/frame.png"
 
-# The center is glass too: a thin bright line along the frame, brightest at the
-# upper left, with a faint shade inside it. It is drawn because the highlight of
-# the system is too wide and too jagged on such a small circle.
+# Draw custom inner rim; system highlight is too wide and jagged here.
 cat >"$TMP/center-rim.svg" <<EOF
 $SVG
   <defs>
@@ -151,8 +136,7 @@ $SVG
 EOF
 rsvg-convert "$TMP/center-rim.svg" -o "$ASSETS/center-rim.png"
 
-# The glass is one whole pane, not a ring, because the system rounds every edge
-# of a glass shape and the inner edge is meant to stay flat.
+# Use solid disk so system does not bevel the inner edge.
 echo "$SVG<path d=\"$(circle $R2)\" fill=\"#FFF\"/></svg>" >"$ASSETS/pane.svg"
 cat >"$ASSETS/pane-shade.svg" <<EOF
 $SVG
@@ -176,8 +160,7 @@ $SVG
   </g>
 </svg>
 EOF
-# The light goes below the leaf, which would look faded under it. It is a bitmap
-# because Icon Composer makes an SVG that is all white opaque in dark mode.
+# Rasterize glow; Icon Composer turns all-white SVGs opaque in dark mode.
 cat >"$TMP/pane-glow.svg" <<EOF
 $SVG
   <defs>
@@ -192,8 +175,7 @@ $SVG
 EOF
 rsvg-convert "$TMP/pane-glow.svg" -o "$ASSETS/pane-glow.png"
 
-# The shadow is drawn because the system shadow of a nearly clear ring is too
-# faint to separate the lens from the leaf at small sizes.
+# Explicit drop shadow; system shadow is too faint at small sizes.
 CY=$((CY + 14)) && SHADOW=$(circle $((R2 + 28))) && CY=$((CY - 14))
 cat >"$ASSETS/lens-shadow.svg" <<EOF
 $SVG
@@ -220,16 +202,14 @@ disk() {
 		-compose "$1" -composite -strip -depth 8 PNG32:"$4"
 }
 
-# Draw the panel and the leaf on it, at twice the size so that the bent parts in
-# the glass stay sharp.
+# Render panel and leaf at 2x to keep refracted edges sharp.
 draw_panel $CORNER "$TMP/panel.png"
 magick "cypress-leaf.png" -virtual-pixel none \
 	-define distort:viewport=2048x2048+0+0 -distort SRT \
 	"$LEAF_X,$LEAF_Y $(echo "2 * $LEAF_SIZE" | bc) $LEAF_ANGLE 1024,1024" \
 	+repage "$TMP/panel.png" -compose DstIn -composite \
 	-depth 8 PNG32:"$TMP/all-leaves.png"
-# Leave the small pieces out. The mask is a little wider than the leaf to keep its
-# soft edge.
+# Drop small disconnected components; dilate mask to preserve soft edges.
 magick "$TMP/all-leaves.png" \( +clone -alpha extract -threshold 10% \
 	-define connected-components:area-threshold=$MIN_PIECE \
 	-define connected-components:mean-color=true -connected-components 8 \
@@ -237,16 +217,14 @@ magick "$TMP/all-leaves.png" \( +clone -alpha extract -threshold 10% \
 	\( -clone 0 -alpha extract -clone 1 -compose Multiply -composite \) \
 	-delete 1 -alpha off -compose CopyOpacity -composite \
 	-depth 8 PNG32:"$TMP/leaf.png"
-# Both stop at the lens, which would show them twice.
+# Cut out lens area to avoid double rendering.
 for layer in panel leaf; do
 	magick "$TMP/$layer.png" -resize 50% "$TMP/half.png"
 	disk DstOut $R2 "$TMP/half.png" "$ASSETS/$layer.png"
 done
 
-# The center enlarges the leaf evenly, as a flat hand lens does. That is about
-# twice the size of the photo, so the leaf is drawn straight from it, in one step,
-# and sharpened. Loose pieces are not left out here; look for them after moving
-# the leaf.
+# Render center directly from source photo to avoid double resampling.
+# Skip component filtering here; verify after repositioning leaf.
 magick "cypress-leaf.png" -virtual-pixel none -filter Lanczos \
 	-define distort:viewport=1024x1024+0+0 -distort SRT \
 	"$LEAF_X,$LEAF_Y $(echo "$LEAF_SIZE * $ZOOM" | bc) $LEAF_ANGLE \
@@ -255,9 +233,7 @@ $(echo "$CX + (512 - $VX) * $ZOOM" | bc),$(echo "$CY + (512 - $VY) * $ZOOM" | bc
 	PNG32:"$TMP/center-leaf.png"
 disk DstIn $R0 "$TMP/center-leaf.png" "$ASSETS/center-leaf.png"
 
-# refract EDGE BEND IN OUT: look at a picture through the glass ring. The ring is
-# flat inside and curves down over EDGE to its outer edge, where it shows the
-# picture from up to BEND farther in.
+# refract EDGE BEND IN OUT: warp outer EDGE px radially, up to BEND px inward.
 refract() {
 	magick "$3" \
 		-crop "$((4 * R2))x$((4 * R2))+$((2 * (CX - R2)))+$((2 * (CY - R2)))" \
@@ -271,22 +247,19 @@ refract() {
 		-depth 8 PNG32:"$4"
 }
 
-# The leaf bends much less than the panel. Bent as much, it would break into
-# loose pieces.
+# Use milder refraction on leaf to prevent fragmentation.
 refract 50 37 "$TMP/leaf.png" "$TMP/lens-leaf.png"
 disk DstOut $R0 "$TMP/lens-leaf.png" "$ASSETS/ring-leaf.png"
 
-# The strong bend draws the panel out into a long arc along the edge of the glass.
-# A rounder corner keeps the panel from showing below the frame, where it would
-# cut the white part in two. The color is set again because the bend mixes it
-# with the black of transparent pixels.
+# Use rounder corners so refraction stays above frame bottom.
+# Recolorize to remove dark fringing from transparent pixels.
 draw_panel 200 "$TMP/round-panel.png"
 refract 58 195 "$TMP/round-panel.png" "$TMP/lens-panel.png"
 magick "$TMP/lens-panel.png" -fill '#C8E6D5' -colorize 100 \
 	PNG32:"$TMP/lens-panel.png"
 disk DstOut $R0 "$TMP/lens-panel.png" "$ASSETS/ring-panel.png"
 
-# The panel color is too pale for a thin arc, so it gets deeper toward the edge.
+# Deepen refracted arc color toward outer edge.
 rsvg-convert -o "$TMP/tint.png" <<EOF
 $SVG
   <defs>
@@ -301,9 +274,7 @@ EOF
 magick "$TMP/tint.png" "$TMP/lens-panel.png" -compose DstIn -composite \
 	-strip -depth 8 PNG32:"$ASSETS/ring-tint.png"
 
-# Let Icon Composer draw the glass for macOS 15 and earlier as well. It
-# writes Display P3, and it draws the highlights without antialiasing,
-# which the smaller copy hides.
+# Legacy icon glass: convert P3 to sRGB; downsample to hide aliasing.
 "/Applications/Icon Composer.app/Contents/Executables/ictool" Leafing.icon \
 	--export-image --output-file "$TMP/art.png" --platform macOS \
 	--rendition Default --width 1024 --height 1024 --scale 2 >/dev/null
@@ -311,17 +282,14 @@ sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc" \
 	"$TMP/art.png" --out "$TMP/art.png" >/dev/null
 magick "$TMP/art.png" -resize 50% -depth 8 "$TMP/legacy-art.png"
 
-# The README shows the icon of macOS 26. Icon Composer exports it without the
-# shadow that the system adds, and then the white border is invisible on a white
-# page. This shadow is measured from the icons that Apple's tools draw. It is
-# softer than the one for macOS 15 in legacy.svg and also shows at the top.
+# Add system-matched drop shadow so white border stays visible in README.
 magick "$TMP/art.png" -resize 206x206 \
 	-background none -gravity center -extent 256x256 \
 	\( +clone -channel RGB -evaluate set 0 -channel A -evaluate multiply 0.25 \
 		-blur 0x3.8 +channel -roll +0+2 \) \
 	+swap -composite -strip -depth 8 PNG32:readme.png
 
-# pack the icon for macOS 15 and earlier
+# Build legacy .icns bundle.
 SET=$TMP/Leafing.iconset
 mkdir "$SET"
 cp legacy.svg "$TMP/"
@@ -336,8 +304,7 @@ for s in 16 32 128 256; do
 done
 iconutil -c icns -o ../resources/Leafing.icns "$SET"
 
-# Compile the icon here and commit the result, because actool comes with Xcode
-# and the app has to build with only the Command Line Tools.
+# Precompile Assets.car so app builds need only Command Line Tools.
 mkdir "$TMP/compiled"
 xcrun actool Leafing.icon --compile "$TMP/compiled" --app-icon Leafing \
 	--platform macosx --target-device mac --minimum-deployment-target 12.0 \

@@ -7,10 +7,7 @@
 
 - (void)loadView
 {
-	/*
-	 * The extension has its own user defaults, so add those of the app. Its
-	 * identifier is that of the app plus one part, as macOS requires.
-	 */
+	/* Share host app's defaults suite (extension ID is <app-id>.<ext>). */
 	[NSUserDefaults.standardUserDefaults
 		addSuiteNamed:NSBundle.mainBundle.bundleIdentifier
 				      .stringByDeletingPathExtension];
@@ -35,8 +32,8 @@
 		return;
 	}
 	/*
-	 * Quick Look shows the view after this, so wait to avoid a flash. The
-	 * page renders again if its process dies, but this may run only once.
+	 * Delay completion until first render to avoid flashing. Clear the
+	 * callback so it fires once even if the WebContent process restarts.
 	 */
 	view.onRender = ^{
 		weak_view.onRender = nil;

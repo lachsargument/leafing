@@ -108,12 +108,12 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 		return nil;
 	_key = key;
 	cell = self.cell;
-	/* It takes keys instead of text, so it never edits and shows no caret. */
+	/* Disable text editing; input comes from key monitor. */
 	self.editable = NO;
 	self.selectable = NO;
 	self.alignment = NSTextAlignmentCenter;
 	cell.searchButtonCell = nil;
-	/* kept to be put back, as an empty field has none, see showShortcut */
+	/* Retain clear button cell; hidden when empty (see showShortcut). */
 	_clear = cell.cancelButtonCell;
 	_clear.target = self;
 	_clear.action = @selector(clear);
@@ -124,7 +124,7 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 		   selector:@selector(showShortcut)
 		       name:NSUserDefaultsDidChangeNotification
 		     object:nil];
-	/* Keys typed into another window must not be recorded. */
+	/* Ignore keys typed in other windows. */
 	[center addObserver:self
 		   selector:@selector(windowDidResignKey:)
 		       name:NSWindowDidResignKeyNotification
@@ -146,11 +146,11 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 		return;
 	self.placeholderString = @"Record Shortcut";
 	self.stringValue = readable(self.shortcut);
-	/* A hidden clear button still takes room, which pushes the placeholder aside. */
+	/* Remove hidden cancelButtonCell so it stops offsetting placeholder. */
 	cell.cancelButtonCell = self.stringValue.length ? _clear : nil;
 }
 
-/* It records while it has the keyboard, as the field in KeyboardShortcuts. */
+/* Accept focus to record shortcuts as first responder. */
 - (BOOL)acceptsFirstResponder
 {
 	return YES;
@@ -216,10 +216,7 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 	[self save:@""];
 }
 
-/*
- * A text field that never edits gives no shape for its focus ring, so it
- * draws one. The corners follow the bezel of macOS 15.
- */
+/* Non-editable fields omit focus ring mask; radius matches macOS 15 bezel. */
 - (NSRect)focusRingMaskBounds
 {
 	return self.bounds;
@@ -232,7 +229,7 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 					 yRadius:6] fill];
 }
 
-/* Returns the event if something else should still handle it. */
+/* Return unhandled events to responder chain. */
 - (NSEvent *)record:(NSEvent *)event
 {
 	const unsigned short escape = 53, backspace = 51, tab = 48;
@@ -265,8 +262,8 @@ static NSMenuItem *item_using(NSMenu *menu, NSString *shortcut)
 
 	key = [event charactersByApplyingModifiers:0].lowercaseString;
 	/*
-	 * Without command or control the keys would type text, and keys above
-	 * this range, such as arrows, have no readable character.
+	 * Require Cmd/Ctrl, else keys type text. Reject control and function
+	 * keys (e.g., arrows): no readable character.
 	 */
 	if (!(flags &
 	      (NSEventModifierFlagCommand | NSEventModifierFlagControl)) ||

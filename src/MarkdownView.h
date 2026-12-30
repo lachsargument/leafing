@@ -6,7 +6,7 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* Shows one Markdown document, styled by the user defaults in Settings.h. */
 @interface MarkdownView : WKWebView
 
-/* called each time a document is on the page */
+/* Invoked after each document render completes. */
 @property (copy) void (^onRender)(void);
 
 /* Relative links and images resolve against fileURL. */
@@ -15,13 +15,13 @@ NSString *markdown_from_data(NSData *data, NSError **error);
 /* Scrolls to the element with this id, or to the top if it is empty. */
 - (void)showAnchor:(NSString *)name;
 
-/* Takes what the find bar showed off the page. */
+/* Clear active find highlights. */
 - (void)hideFindMatches;
 
-/* One page as long as the document, once its images have loaded. */
+/* Render single-page PDF once images load. */
 - (void)createPDF:(void (^)(NSData *pdf, NSError *error))done;
 
-/* The page as one file to share, with its styles and local images inside. */
+/* Export standalone HTML with inlined styles and local images. */
 - (void)createHTML:(NSString *)title then:(void (^)(NSString *html))done;
 
 @end
